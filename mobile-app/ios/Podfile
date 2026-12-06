@@ -42,6 +42,8 @@ post_install do |installer|
     # Some plugins still declare iOS 9 to 13, which Xcode 27 refuses to build.
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      # Xcode 27 verifies pod modules and rejects PromisesObjC's quoted framework includes.
+      config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
     end
   end
 end
