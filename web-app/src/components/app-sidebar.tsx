@@ -25,11 +25,6 @@ export function AppSidebar() {
   const closeOnPhone = () => setOpenMobile(false);
   const items = [
     {
-      title: t("sidebar.profile"),
-      url: "/profile",
-      icon: User,
-    },
-    {
       title: t("sidebar.dashboard"),
       url: "/dashboard",
       icon: LayoutDashboard,
@@ -43,6 +38,12 @@ export function AppSidebar() {
       title: t("sidebar.dmca"),
       url: "/dmca",
       icon: ShieldAlert,
+    },
+    // Profile last: the dashboard is where every session starts.
+    {
+      title: t("sidebar.profile"),
+      url: "/profile",
+      icon: User,
     },
   ]
   

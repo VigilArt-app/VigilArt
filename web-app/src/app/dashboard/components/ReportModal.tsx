@@ -179,10 +179,10 @@ export function ReportModal({
         ) : null}
 
         <div className="flex gap-3 justify-end pt-4 border-t">
-          {/* Temporarily disabled: this button never cancelled the scan (the job
-              keeps running server-side); the dialog's close (X) still dismisses. */}
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled>
-            {t("dashboard_page.upload.cancel")}
+          {/* "Close", not "Cancel": closing never stopped the scan (the job keeps
+              running server-side), and a disabled Cancel looked like a bug. */}
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.close")}
           </Button>
         </div>
       </DialogContent>
