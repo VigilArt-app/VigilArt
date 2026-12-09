@@ -263,6 +263,7 @@
     "no_matches_found": "No matches found",
     "matches_found": "Matches found",
     "untitled": "Untitled",
+    "open_artwork": "Open {{name}}",
     "uploaded": "Uploaded",
     "encod_date": "en-US",
     "selected_artwork": "Selected artwork",

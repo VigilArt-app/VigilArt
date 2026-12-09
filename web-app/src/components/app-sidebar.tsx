@@ -98,7 +98,7 @@ export function AppSidebar() {
             <SidebarMenuItem key={item.title}>
               {/* A way out, not a destination: quieter than the navigation,
                   and red only once the pointer is on it. */}
-              <SidebarMenuButton asChild className="h-auto px-5 py-3 text-base text-sidebar-foreground/70 hover:bg-destructive/10 hover:text-destructive [&>svg]:size-5">
+              <SidebarMenuButton asChild className="h-auto px-5 py-3 text-base text-sidebar-foreground/80 hover:bg-destructive/10 hover:text-destructive [&>svg]:size-5">
                 <Link href={item.url} onClick={closeOnPhone}>
                   <item.icon />
                   <span>{item.title}</span>

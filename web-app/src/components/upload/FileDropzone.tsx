@@ -67,9 +67,19 @@ export function FileDropzone({
 
   return (
     <div>
+      {/* Visually hidden but focusable: with display:none the drop zone could
+          not be reached with the keyboard at all (accessibility audit, 09/12). */}
+      <input
+        id={inputId}
+        type="file"
+        multiple={multiple}
+        accept="image/jpeg,image/png"
+        onChange={(event) => void accept(event.target.files)}
+        className="peer sr-only"
+      />
       <label
         htmlFor={inputId}
-        className="block"
+        className="block rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
         // The copy has always promised drag and drop; until now there were no
         // handlers behind it, so dropping a file did nothing.
         onDragOver={(event) => {
@@ -120,14 +130,6 @@ export function FileDropzone({
           </p>
         </div>
       </label>
-      <input
-        id={inputId}
-        type="file"
-        multiple={multiple}
-        accept="image/jpeg,image/png"
-        onChange={(event) => void accept(event.target.files)}
-        className="hidden"
-      />
     </div>
   );
 }

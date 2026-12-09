@@ -48,7 +48,7 @@ function SegmentedControl({
               "flex h-10 flex-1 items-center justify-center rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring [&>svg]:size-5",
               selected
                 ? "bg-sidebar text-sidebar-foreground shadow-sm"
-                : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                : "text-sidebar-foreground/80 hover:text-sidebar-foreground"
             )}
           >
             {option.content}

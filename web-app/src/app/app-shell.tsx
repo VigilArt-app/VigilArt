@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import { SidebarProvider, SidebarTrigger } from "../components/ui/sidebar";
 import { AppSidebar } from "../components/app-sidebar";
 import { ThemeToggle } from "../components/toggle-theme";
@@ -14,6 +16,26 @@ type AppShellProps = Readonly<{
   hasAuthToken: boolean;
   hasRefreshToken: boolean;
 }>;
+
+// Each screen gets its own <title>: the app pages had none, so a screen
+// reader announced nothing when moving between them (accessibility audit, 09/12).
+const PAGE_TITLE_KEYS: Record<string, string> = {
+  "/dashboard": "sidebar.dashboard",
+  "/artwork-gallery": "sidebar.artwork_gallery",
+  "/dmca": "sidebar.dmca",
+  "/profile": "sidebar.profile",
+  "/login": "login_page.sign_in",
+  "/sign-up": "sign_up_page.sign_up",
+};
+
+function PageTitle({ pathname }: { pathname: string | null }) {
+  const { t, i18n } = useTranslation();
+  useEffect(() => {
+    const key = pathname ? PAGE_TITLE_KEYS[pathname] : undefined;
+    if (key) document.title = `${t(key)} · VigilArt`;
+  }, [pathname, t, i18n.language]);
+  return null;
+}
 
 // The signed-in application shell, unchanged. It lives in its own file so
 // layout-client.tsx can load it lazily: these providers pull in Firebase and
@@ -42,7 +64,7 @@ export function AppShell({
     </SidebarProvider>
   );
 
-  return showSidebar ? (
+  const shell = showSidebar ? (
     shouldRefreshSession ? (
       <SessionRefreshGate enabled>
         <AuthProvider>
@@ -62,5 +84,12 @@ export function AppShell({
       </div>
       {children}
     </main>
+  );
+
+  return (
+    <>
+      <PageTitle pathname={pathname} />
+      {shell}
+    </>
   );
 }

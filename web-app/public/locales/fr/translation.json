@@ -263,6 +263,7 @@
     "no_matches_found": "Aucune correspondance trouvée",
     "matches_found": "Correspondances trouvées",
     "untitled": "Sans titre",
+    "open_artwork": "Ouvrir {{name}}",
     "uploaded": "Importé",
     "encod_date": "fr",
     "selected_artwork": "Œuvre sélectionnée",
