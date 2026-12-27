@@ -7,7 +7,8 @@
   "common": {
     "more_info": "More information",
     "download_apk": "Download APK",
-    "close": "Close"
+    "close": "Close",
+    "skip_to_content": "Skip to content"
   },
   "login_page": {
     "welcome": "Welcome",
@@ -122,7 +123,8 @@
       "reposts": "reposts",
       "no_data": "No reports yet",
       "click_hint": "Click a bar to see that scan's reposts",
-      "view_report_reposts": "View reposts from {{date}} ({{count}})"
+      "view_report_reposts": "View reposts from {{date}} ({{count}})",
+      "chart_label": "Number of matches per scan"
     },
     "statistics": {
       "statistics": "Statistics",
@@ -263,6 +265,7 @@
     "no_matches_found": "No matches found",
     "matches_found": "Matches found",
     "untitled": "Untitled",
+    "open_artwork": "Open {{name}}",
     "uploaded": "Uploaded",
     "encod_date": "en-US",
     "selected_artwork": "Selected artwork",
@@ -404,6 +407,17 @@
       "email": "Email",
       "phone": "Phone",
       "signature": "Signature"
+    },
+    "profile_placeholders": {
+      "full_name": "Jane Smith",
+      "email": "jane@example.com",
+      "street": "123 Main Street",
+      "apt_suite": "Apt. 4B",
+      "city": "New York",
+      "postal_code": "10001",
+      "country": "United States",
+      "phone": "+1 (555) 123-4567",
+      "signature": "Enter your signature or initials"
     },
     "notices_history": "Previous DMCA Notices",
     "notice_loaded": "Notice loaded successfully",

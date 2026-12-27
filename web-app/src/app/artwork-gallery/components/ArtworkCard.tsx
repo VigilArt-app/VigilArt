@@ -93,7 +93,20 @@ export function ArtworkCard({
         </div>
       </div>
 
-      <div className="aspect-square bg-muted relative overflow-hidden">
+      {/* A real button, so the artwork can be opened with the keyboard: the
+          card's click handler alone was never reachable with Tab. */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(artwork);
+        }}
+        aria-pressed={isSelected}
+        aria-label={t("artwork_gallery_page.open_artwork", {
+          name: artwork.originalFilename || t("artwork_gallery_page.untitled"),
+        })}
+        className="aspect-square bg-muted relative overflow-hidden block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         {isLoading && (
           <div className="w-full h-full flex items-center justify-center bg-muted">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground" />
@@ -109,7 +122,7 @@ export function ArtworkCard({
             }}
           />
         )}
-      </div>
+      </button>
 
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
         <p className="text-white text-sm font-medium truncate">

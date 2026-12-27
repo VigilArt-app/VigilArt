@@ -7,7 +7,8 @@
   "common": {
     "more_info": "Plus d'informations",
     "download_apk": "Télécharger l'APK",
-    "close": "Fermer"
+    "close": "Fermer",
+    "skip_to_content": "Aller au contenu"
   },
   "login_page": {
     "welcome": "Bienvenue",
@@ -122,7 +123,8 @@
       "reposts": "reprises",
       "no_data": "Aucun rapport pour l'instant",
       "click_hint": "Cliquez sur une barre pour voir les reposts de ce scan",
-      "view_report_reposts": "Voir les reposts du {{date}} ({{count}})"
+      "view_report_reposts": "Voir les reposts du {{date}} ({{count}})",
+      "chart_label": "Nombre de correspondances par scan"
     },
     "statistics": {
       "statistics": "Statistiques",
@@ -263,6 +265,7 @@
     "no_matches_found": "Aucune correspondance trouvée",
     "matches_found": "Correspondances trouvées",
     "untitled": "Sans titre",
+    "open_artwork": "Ouvrir {{name}}",
     "uploaded": "Importé",
     "encod_date": "fr",
     "selected_artwork": "Œuvre sélectionnée",
@@ -404,6 +407,17 @@
       "email": "Email",
       "phone": "Téléphone",
       "signature": "Signature"
+    },
+    "profile_placeholders": {
+      "full_name": "Marie Dupont",
+      "email": "marie@exemple.fr",
+      "street": "12 rue de la Paix",
+      "apt_suite": "Bât. B, appt 4",
+      "city": "Paris",
+      "postal_code": "75002",
+      "country": "France",
+      "phone": "+33 6 12 34 56 78",
+      "signature": "Votre signature ou vos initiales"
     },
     "notices_history": "Avis DMCA précédents",
     "notice_loaded": "Notice chargée avec succès",
