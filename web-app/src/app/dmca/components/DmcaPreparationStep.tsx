@@ -135,6 +135,12 @@ export function DmcaPreparationStep({
             {t("dmca_page.next")} →
           </Button>
         </div>
+        {/* Testers did not see why "Next" stayed disabled: say what unlocks it. */}
+        {!activeNotice && (
+          <p className="w-full text-right text-sm text-muted-foreground" role="status">
+            {t("dmca_page.prepare_notice_to_continue")}
+          </p>
+        )}
       </div>
     </div>
   );

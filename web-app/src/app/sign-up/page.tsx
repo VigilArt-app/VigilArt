@@ -8,7 +8,7 @@ import { Input } from "../../components/ui/input"
 import { Label } from "../../components/ui/label"
 import { authenticatedFetch } from "@/src/utils/auth/authenticatedFetch"
 import { Trans, useTranslation } from "react-i18next"
-import { TERMS_VERSION, PRIVACY_VERSION } from "@vigilart/shared/constants"
+import { TERMS_VERSION, PRIVACY_VERSION, MIN_PASSWORD_LENGTH } from "@vigilart/shared/constants"
 
 const SignUpPage = () => {
   const [email, setEmail] = useState("")
@@ -44,7 +44,13 @@ const SignUpPage = () => {
         const message = data?.message || t("sign_up_page.sign_up_failed")
         throw new Error(Array.isArray(message) ? message.join(", ") : message)
       }
-      router.push("/login")
+      // Log the new user in straight away: sending them back to the login
+      // page made them type the same email and password a second time.
+      const loginRes = await authenticatedFetch(`/auth/login`, {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+      }, true);
+      router.push(loginRes.ok ? "/dashboard" : "/login")
     } catch (err: any) {
       setError(err.message || t("sign_up_page.error_unexpected"))
     } finally {
@@ -84,7 +90,9 @@ const SignUpPage = () => {
 
                 <div>
                   <Label htmlFor="password" className="mb-2">{t("sign_up_page.password")}</Label>
-                  <Input id="password" type="password" autoComplete="new-password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input id="password" type="password" autoComplete="new-password" required placeholder="••••••••" aria-describedby="password-rules" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  {/* Shown before submitting: testers only learned the rules from the error message. */}
+                  <p id="password-rules" className="mt-2 text-xs text-muted-foreground">{t("sign_up_page.password_rules", { count: MIN_PASSWORD_LENGTH })}</p>
                 </div>
 
                 <div>
