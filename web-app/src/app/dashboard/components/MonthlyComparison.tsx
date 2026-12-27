@@ -99,7 +99,15 @@ export default function MonthlyComparison({
         ) : (
           <div className="w-full h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={timeline} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
+              {/* Recharts makes the chart focusable (arrow keys move the tooltip)
+                  but leaves its <title> empty, so a screen reader announced a
+                  nameless element (accessibility audit, 09/12, point 6). */}
+              <BarChart
+                data={timeline}
+                margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
+                title={t("dashboard_page.graphs.chart_label")}
+                desc={t("dashboard_page.graphs.click_hint")}
+              >
                 <CartesianGrid vertical={false} stroke={chrome.grid} />
                 <XAxis
                   dataKey="date"

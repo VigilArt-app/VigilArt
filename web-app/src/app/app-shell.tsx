@@ -28,6 +28,8 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   "/sign-up": "sign_up_page.sign_up",
 };
 
+const MAIN_CONTENT_ID = "main-content";
+
 function PageTitle({ pathname }: { pathname: string | null }) {
   const { t, i18n } = useTranslation();
   useEffect(() => {
@@ -35,6 +37,21 @@ function PageTitle({ pathname }: { pathname: string | null }) {
     if (key) document.title = `${t(key)} · VigilArt`;
   }, [pathname, t, i18n.language]);
   return null;
+}
+
+// First stop of the Tab key: without it, a keyboard user went through about
+// 10 controls (menu, theme, language) before reaching the content of every
+// page (accessibility audit, 09/12, point 5). Hidden until it gets focus.
+function SkipLink() {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={`#${MAIN_CONTENT_ID}`}
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+    >
+      {t("common.skip_to_content")}
+    </a>
+  );
 }
 
 // The signed-in application shell, unchanged. It lives in its own file so
@@ -55,7 +72,11 @@ export function AppShell({
     <SidebarProvider open>
       <AppSidebar />
       {/* pt-14 keeps page content below the phone menu bar. */}
-      <main className="w-full min-h-screen overflow-x-hidden pt-14 md:pt-0">
+      <main
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className="w-full min-h-screen overflow-x-hidden pt-14 outline-none md:pt-0"
+      >
         <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b bg-background px-2 md:hidden">
           <SidebarTrigger className="size-11" />
         </div>
@@ -77,7 +98,11 @@ export function AppShell({
       </AuthProvider>
     )
   ) : (
-    <main className="w-full min-h-screen overflow-x-hidden">
+    <main
+      id={MAIN_CONTENT_ID}
+      tabIndex={-1}
+      className="w-full min-h-screen overflow-x-hidden outline-none"
+    >
       <div className="fixed top-4 right-4 flex items-center justify-evenly space-x-4 z-50">
         <ThemeToggle />
         <LanguageToggle />
@@ -89,6 +114,7 @@ export function AppShell({
   return (
     <>
       <PageTitle pathname={pathname} />
+      <SkipLink />
       {shell}
     </>
   );

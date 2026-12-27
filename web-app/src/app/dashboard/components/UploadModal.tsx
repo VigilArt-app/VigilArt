@@ -15,6 +15,8 @@ import { FileDropzone } from "@/src/components/upload/FileDropzone";
 import { FileList } from "./upload/FileList";
 import { useTranslation } from "react-i18next";
 
+const UPLOAD_INPUT_ID = "upload-modal-file-input";
+
 interface UploadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -75,7 +77,16 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="max-w-2xl"
+        // Start on the drop zone, the reason the dialog was opened, rather
+        // than letting focus pass "Cancel" and "Close" first (accessibility
+        // audit, 09/12, point 7).
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          document.getElementById(UPLOAD_INPUT_ID)?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t("dashboard_page.upload.upload_picture")}</DialogTitle>
           <DialogDescription>
@@ -84,7 +95,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
         </DialogHeader>
 
         <div className="space-y-6">
-          <FileDropzone onFilesAdded={addFiles} />
+          <FileDropzone onFilesAdded={addFiles} inputId={UPLOAD_INPUT_ID} />
 
           <FileList
             files={uploadedFiles}

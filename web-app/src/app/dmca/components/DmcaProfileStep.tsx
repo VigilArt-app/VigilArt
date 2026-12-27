@@ -42,7 +42,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.full_name")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="John Doe"
+              placeholder={t("dmca_page.profile_placeholders.full_name")}
               value={profileForm.fullName}
               onChange={(e) => onProfileChange("fullName", e.target.value)}
             />
@@ -53,7 +53,7 @@ export function DmcaProfileStep({
               id="dmca-profile-email"
               className={DMCA_INPUT_CLASS}
               type="email"
-              placeholder="john@example.com"
+              placeholder={t("dmca_page.profile_placeholders.email")}
               value={profileForm.email}
               onChange={(e) => onProfileChange("email", e.target.value)}
               aria-invalid={profileEmailInvalid || undefined}
@@ -69,7 +69,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.street")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="123 Main Street"
+              placeholder={t("dmca_page.profile_placeholders.street")}
               value={profileForm.street}
               onChange={(e) => onProfileChange("street", e.target.value)}
             />
@@ -78,7 +78,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.apt_suite")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="Apt. 4B"
+              placeholder={t("dmca_page.profile_placeholders.apt_suite")}
               value={profileForm.aptSuite}
               onChange={(e) => onProfileChange("aptSuite", e.target.value)}
             />
@@ -87,7 +87,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.city")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="New York"
+              placeholder={t("dmca_page.profile_placeholders.city")}
               value={profileForm.city}
               onChange={(e) => onProfileChange("city", e.target.value)}
             />
@@ -96,7 +96,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.postal_code")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="10001"
+              placeholder={t("dmca_page.profile_placeholders.postal_code")}
               value={profileForm.postalCode}
               onChange={(e) => onProfileChange("postalCode", e.target.value)}
             />
@@ -105,7 +105,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.country")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="United States"
+              placeholder={t("dmca_page.profile_placeholders.country")}
               value={profileForm.country}
               onChange={(e) => onProfileChange("country", e.target.value)}
             />
@@ -114,7 +114,7 @@ export function DmcaProfileStep({
             <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.phone")}</Label>
             <Input
               className={DMCA_INPUT_CLASS}
-              placeholder="+1 (555) 123-4567"
+              placeholder={t("dmca_page.profile_placeholders.phone")}
               value={profileForm.phone}
               onChange={(e) => onProfileChange("phone", e.target.value)}
             />
@@ -124,7 +124,7 @@ export function DmcaProfileStep({
         <div className="space-y-2">
           <Label className={`font-semibold ${DMCA_LABEL_CLASS}`}>{t("dmca_page.profile.signature")}</Label>
           <textarea
-            placeholder="Enter your signature or initials"
+            placeholder={t("dmca_page.profile_placeholders.signature")}
             value={profileForm.signature}
             onChange={(e) => onProfileChange("signature", e.target.value)}
             className={`${DMCA_CONTROL_CLASS} h-20 py-2 text-foreground`}
