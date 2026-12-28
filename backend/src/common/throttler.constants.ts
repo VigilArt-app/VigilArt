@@ -11,8 +11,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const PUBLIC_SCAN_TTL_MS = 30 * DAY_MS;
 export const PUBLIC_SCAN_LIMIT = 2;
 
-// A visitor polls for up to 3 minutes at one request every 2 seconds (~90
-// requests); the ceiling has to clear that or they lock themselves out of the
-// result they just paid for.
+// A visitor polls once every 2 seconds (30 requests a minute); the ceiling has
+// to clear that or they lock themselves out of the result they just paid for.
 export const PUBLIC_POLL_TTL_MS = 60 * 1000;
 export const PUBLIC_POLL_LIMIT = 120;

@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { Logger } from "@nestjs/common";
-import { Job } from "bullmq";
+import { Job, UnrecoverableError } from "bullmq";
 import {
   MatchingPageGet,
   PublicScanResult,
@@ -9,6 +9,7 @@ import {
   WebsiteCategory
 } from "@vigilart/shared";
 import { VisualSearchService } from "../visualsearch/visual-search.service";
+import { VisualSearchError } from "../visualsearch/visual-search.error";
 import { StorageService } from "../storage/storage.service";
 import { normalizeMatchUrl } from "../common/utils/website-class";
 import type { PublicScanJobData } from "./services/public-scan.service";
@@ -33,22 +34,46 @@ export class PublicScanProcessor extends WorkerHost {
     if (job.name !== PUBLIC_SCAN_JOB) return;
 
     const { storageKey } = job.data;
+    let result: PublicScanResult;
     try {
       const downloadUrl = await this.storageService.getDownloadUrl(storageKey);
       const matches = await this.visualSearchService.aggregate(downloadUrl);
-      return this.summarize(matches);
-    } finally {
-      // The visitor was told their artwork is deleted after the scan, so this
-      // runs on the failure path too. A bucket lifecycle rule covers the case
-      // where the worker dies before reaching this line — see
-      // documentation/public-scan-retention.md.
-      await this.storageService.deleteImage(storageKey).catch((error) => {
-        this.logger.error(
-          `Failed to delete public scan image ${storageKey}`,
-          error
-        );
-      });
+      result = this.summarize(matches);
+    } catch (error) {
+      const temporary = this.isTemporary(error);
+      // attemptsMade counts previous attempts only while the job is processing.
+      const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      // The next attempt searches the same stored image: keep it until then.
+      if (temporary && !lastAttempt) throw error;
+
+      await this.deleteImage(storageKey);
+      if (temporary) throw error;
+      throw new UnrecoverableError(
+        error instanceof Error ? error.message : "The scan could not be completed."
+      );
     }
+    await this.deleteImage(storageKey);
+    return result;
+  }
+
+  // A wrong key or a refused request fails identically on every attempt, and so
+  // does an unexpected error: only provider outages are worth another search.
+  private isTemporary(error: unknown): boolean {
+    return (
+      error instanceof VisualSearchError && error.failure !== "invalid_config"
+    );
+  }
+
+  // The visitor was told their artwork is deleted after the scan, so this runs
+  // on the failure path too. A bucket lifecycle rule covers the case where the
+  // worker dies before reaching it: see documentation/public-scan-retention.md.
+  private async deleteImage(storageKey: string): Promise<void> {
+    await this.storageService.deleteImage(storageKey).catch((error) => {
+      this.logger.error(
+        `Failed to delete public scan image ${storageKey}`,
+        error
+      );
+    });
   }
 
   // Counts run on the whole result; only the preview slice is returned, so the

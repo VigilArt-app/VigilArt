@@ -72,7 +72,7 @@ export class PublicScanController {
     return this.publicScanService.start(file);
   }
 
-  // Its own loose bucket: a visitor polls every 2 seconds for up to 3 minutes
+  // Its own loose bucket: a visitor polls every 2 seconds for several minutes
   // and would otherwise lock themselves out of their own result.
   @Get("allowance")
   @UseGuards(PublicThrottlerGuard)

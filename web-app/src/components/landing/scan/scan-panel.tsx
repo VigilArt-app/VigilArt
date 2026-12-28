@@ -40,7 +40,7 @@ const formatResumeDate = (day: string, language: string): string =>
 
 export const ScanPanel = (): React.JSX.Element => {
   const { t, i18n } = useTranslation();
-  const { phase, result, errorKind, allowance, start, reset } =
+  const { phase, result, errorKind, retrying, allowance, start, reset } =
     usePublicScan();
   const [picked, setPicked] = useState<DroppedFile | null>(null);
   const [localError, setLocalError] = useState<ScanErrorKind | null>(null);
@@ -55,6 +55,13 @@ export const ScanPanel = (): React.JSX.Element => {
   // allowance re-read after every failure is.
   const paused =
     allowance?.paused === true && (phase === "idle" || phase === "error");
+  // The picture is kept, so one click scans it again. Not after a refused file
+  // or a used-up allowance: the same request would be refused again.
+  const canRetry =
+    phase === "error" &&
+    (errorKind === "scan_failed" ||
+      errorKind === "generic" ||
+      errorKind === "bot_check");
   const budgetSpent = allowance?.remaining === 0 && phase === "idle";
 
   const errorMessage = useMemo(() => {
@@ -65,6 +72,7 @@ export const ScanPanel = (): React.JSX.Element => {
       too_large: t("landing_page.upload.error_too_large"),
       bot_check: t("landing_page.upload.error_bot_check"),
       rate_limited: t("landing_page.upload.error_rate_limited"),
+      scan_failed: t("landing_page.upload.error_scan_failed"),
       generic: t("landing_page.upload.error_generic")
     };
     return messages[kind];
@@ -230,7 +238,9 @@ export const ScanPanel = (): React.JSX.Element => {
           {t("landing_page.upload.scanning")}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("landing_page.upload.scanning_note")}
+          {retrying
+            ? t("landing_page.upload.retrying_note")
+            : t("landing_page.upload.scanning_note")}
         </p>
       </div>
     );
@@ -264,7 +274,8 @@ export const ScanPanel = (): React.JSX.Element => {
             <img
               src={picked.preview}
               alt={picked.file.name}
-              className="mx-auto max-h-40 w-auto rounded-sm"
+              // Smaller next to an error: the panel height is fixed on desktop.
+              className={`mx-auto w-auto rounded-sm ${errorMessage ? "max-h-40 lg:max-h-20" : "max-h-40"}`}
             />
             <Button
               variant="link"
@@ -303,19 +314,10 @@ export const ScanPanel = (): React.JSX.Element => {
           })}
           onClick={onScan}
         >
-          {t("landing_page.upload.scan_button")}
+          {canRetry
+            ? t("landing_page.upload.retry")
+            : t("landing_page.upload.scan_button")}
         </Button>
-
-        {phase === "error" && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2 w-full"
-            onClick={onStartOver}
-          >
-            {t("landing_page.upload.retry")}
-          </Button>
-        )}
 
         <p className="mt-4 shrink-0 text-sm text-muted-foreground">
           {t("landing_page.upload.deleted_after")}
