@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ScanPanel } from "./scan/scan-panel";
 
@@ -23,6 +24,12 @@ export const LandingHero = (): React.JSX.Element => {
         </p>
         <p className="landing-reveal-trust mt-4 max-w-[52ch] text-pretty font-semibold leading-relaxed">
           {t("landing_page.hero.artwork_use")}
+        </p>
+        <p className="landing-reveal-trust mt-4 max-w-[52ch] text-pretty text-sm leading-relaxed text-muted-foreground">
+          {t("landing_page.hero.search_limits")}{" "}
+          <Link href="/faq" className="underline underline-offset-4 hover:text-foreground">
+            {t("landing_page.hero.search_limits_link")}
+          </Link>
         </p>
       </div>
 

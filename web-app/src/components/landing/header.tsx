@@ -7,10 +7,12 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../ui/button";
 import { ThemeToggle } from "../toggle-theme";
 import { LanguageToggle } from "../ui/languageToggle";
+import { useIsIos } from "../../hooks/useIsIos";
 import { RELEASES_URL } from "../../lib/releases";
 
 export const LandingHeader = (): React.JSX.Element => {
   const { t } = useTranslation();
+  const isIos = useIsIos();
 
   return (
     <header className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
@@ -70,19 +72,22 @@ export const LandingHeader = (): React.JSX.Element => {
           <LanguageToggle />
           <ThemeToggle />
           {/* The only APK link a visitor without an account can reach. Phones
-              only, like the sidebar one; the header has no room for a longer label. */}
-          <Button asChild variant="ghost" size="sm" className="md:hidden">
-            <a
-              href={RELEASES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Smartphone />
-              {t("landing_page.nav.app")}
-              {/* The accessible name must contain the visible "App" (WCAG 2.5.3). */}
-              <span className="sr-only">({t("common.download_apk")})</span>
-            </a>
-          </Button>
+              only, like the sidebar one; the header has no room for a longer label.
+              Never on iPhone or iPad, which cannot install an APK. */}
+          {!isIos && (
+            <Button asChild variant="ghost" size="sm" className="md:hidden">
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Smartphone />
+                {t("landing_page.nav.app")}
+                {/* The accessible name must contain the visible "App" (WCAG 2.5.3). */}
+                <span className="sr-only">({t("common.download_apk")})</span>
+              </a>
+            </Button>
+          )}
           {/* French authentication labels exceed the available header width
               below 480px, so login yields that space to the primary action. */}
           <Button asChild variant="ghost" size="sm" className="max-[479px]:hidden">

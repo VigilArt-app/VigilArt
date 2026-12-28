@@ -86,3 +86,35 @@ for (const language of ["en", "fr"] as const) {
     await expect(link).toHaveAttribute("target", "_blank");
   });
 }
+
+// An APK cannot be installed on iOS. iPadOS presents itself as a Mac with a touch screen.
+for (const [device, userAgent] of [
+  ["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"],
+  ["iPad", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"],
+] as const) {
+  test(`an ${device} is never offered the APK`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ userAgent, viewport: phone, hasTouch: true, baseURL });
+    await context.addCookies([
+      { name: "language", value: "en", url: baseURL! },
+      { name: "auth_token", value: "browser-test-only", url: baseURL!, httpOnly: true },
+    ]);
+    const page = await context.newPage();
+    // Emulated touch reports a single touch point; a real iPad reports five.
+    await page.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 }));
+    await page.route("**/api/v1/**", (route) => route.fulfill({ status: 404, json: { message: "Not found" } }));
+    await page.route("**/auth/me", (route) => route.fulfill({ json: { success: true, data: profile } }));
+
+    await page.goto("/profile");
+    await expect(async () => {
+      if (!(await page.getByRole("link", { name: "Logout" }).isVisible())) await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+      await expect(page.getByRole("link", { name: "Logout" })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByRole("link", { name: apkLink })).toHaveCount(0);
+
+    await context.clearCookies({ name: "auth_token" });
+    await page.goto("/");
+    await expect(page.getByRole("banner").getByRole("link", { name: /Sign up/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: apkLink })).toHaveCount(0);
+    await context.close();
+  });
+}

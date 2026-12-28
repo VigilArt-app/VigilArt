@@ -13,6 +13,7 @@ import {
 import { SidebarPreferences } from "./sidebar-preferences"
 import Image from "next/image";
 import Link from "next/link";
+import { useIsIos } from "../hooks/useIsIos";
 import { RELEASES_URL } from "../lib/releases";
 
 import { Palette, User, LayoutDashboard, LogOut, ShieldAlert, Smartphone } from "lucide-react"
@@ -20,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 export function AppSidebar() {
   const { t } = useTranslation();
+  const isIos = useIsIos();
   // On phones the sidebar is an overlay: close it once a page is chosen.
   const { setOpenMobile } = useSidebar();
   const closeOnPhone = () => setOpenMobile(false);
@@ -82,17 +84,20 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="mb-6 shrink-0 gap-3">
-        {/* The APK only installs on a phone; on a desktop it is noise. */}
-        <SidebarMenu className="md:hidden">
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild className="h-auto px-5 py-3 text-base [&>svg]:size-5">
-              <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                <Smartphone />
-                <span>{t("common.download_apk")}</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        {/* The APK only installs on a phone; on a desktop it is noise,
+            and an iPhone or iPad cannot open it. */}
+        {!isIos && (
+          <SidebarMenu className="md:hidden">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild className="h-auto px-5 py-3 text-base [&>svg]:size-5">
+                <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
+                  <Smartphone />
+                  <span>{t("common.download_apk")}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         <SidebarPreferences />
         <SidebarMenu>
           {logout_items.map((item) => (

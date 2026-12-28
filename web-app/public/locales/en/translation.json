@@ -257,6 +257,8 @@
     "empty_title": "Protect your first artwork",
     "empty_subtitle": "Upload your work: VigilArt searches the web and shows you where it gets reposted.",
     "artwork_gallery": "Artwork Gallery",
+    "artworks_count_one": "{{count}} artwork out of {{limit}}",
+    "artworks_count_other": "{{count}} artworks out of {{limit}}",
     "all": "All",
     "not_scanned": "Not scanned yet",
     "not_scanned_body": "This artwork has not been scanned yet.",
@@ -301,6 +303,8 @@
   "artworks_report_page": {
     "processing": "Processing...",
     "create_report": "Start a scan",
+    "scan_needs_artwork": "Upload an artwork first to start a scan.",
+    "closing_keeps_scan": "Closing this window does not stop the scan: it keeps running and still counts.",
     "scan_quota_one": "{{count}} scan left out of {{limit}}",
     "scan_quota_other": "{{count}} scans left out of {{limit}}",
     "scan_quota_window": "Each used scan comes back 30 days after it ran.",
@@ -364,6 +368,7 @@
     "prepare_notice_first": "Prepare a notice first.",
     "prepare_notice_to_continue": "Prepare the notice to continue.",
     "content_generated": "Content generated.",
+    "email_ready": "The email is ready. Review it, then send it yourself.",
     "content_generation_failed": "Failed to generate content.",
     "notice_status": "Status",
     "send_title": "3) Manual submission",
@@ -445,7 +450,9 @@
       "headline_line_1": "See where your artwork appears",
       "headline_line_2": "online.",
       "subhead": "Your followers shouldn't have to tell you your art was reused. VigilArt helps you find where your work appears online and prepare takedown notices.",
-      "artwork_use": "VigilArt stores your artwork privately and uses it only to find reposts online. It never publishes it or uses it to train AI models."
+      "artwork_use": "VigilArt stores your artwork privately and uses it only to find reposts online. It never publishes it or uses it to train AI models.",
+      "search_limits": "The search relies on Google Lens: content that is private or not indexed by Google, notably on Instagram, can be missed.",
+      "search_limits_link": "Scan limits"
     },
     "upload": {
       "context_social_media": "Social media?",

@@ -17,7 +17,7 @@ for (const language of ["en", "fr"] as const) {
   test(`login does not offer unsupported session or recovery controls (${language})`, async ({ context, page }) => {
     await context.addCookies([{ name: "language", value: language, url: "http://127.0.0.1:3011" }]);
     if (language === "fr") await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "networkidle" });
     await expect(page.getByRole("button", { name: language === "fr" ? "Se connecter" : "Sign in", exact: true })).toBeVisible();
     await expect.soft(page.getByRole("switch", { name: "Remember me" })).toHaveCount(0, { timeout: 1_000 });
     await expect.soft(page.getByText(/Remember me|Se souvenir de moi/i)).toHaveCount(0, { timeout: 1_000 });
@@ -42,7 +42,7 @@ test("login still sends only credentials and navigates to the authenticated dash
     await page.route("**/auth/me", (me) => me.fulfill({ json: { success: true, data: profile } }));
     await route.fulfill({ json: { success: true, data: profile } });
   });
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" });
   await page.locator('input[type="email"]').fill("artist@example.com");
   await page.getByLabel("Password", { exact: true }).fill("Secure_P4ssword");
   const loginRequest = page.waitForRequest("**/auth/login");
@@ -54,7 +54,7 @@ test("login still sends only credentials and navigates to the authenticated dash
 
 test("login preserves credentials and exposes a rejected login", async ({ page }) => {
   await page.route("**/auth/login", (route) => route.fulfill({ status: 401, json: { message: "Invalid credentials" } }));
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" });
   await page.locator('input[type="email"]').fill("artist@example.com");
   await page.getByLabel("Password", { exact: true }).fill("Wrong_P4ssword");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
