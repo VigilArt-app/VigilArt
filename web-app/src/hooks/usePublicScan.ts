@@ -13,6 +13,8 @@ const POLL_INTERVAL_MS = 2000;
 // included; this leaves room for a queue wait on top. Giving up earlier would
 // invite the visitor to pay for a second scan while the first one still runs.
 const POLL_TIMEOUT_MS = 8 * 60 * 1000;
+// About 30 seconds without any answer: past a blip, the visitor must be told.
+const MAX_LOST_POLLS = 15;
 
 export type ScanPhase = "idle" | "uploading" | "scanning" | "done" | "error";
 
@@ -122,6 +124,7 @@ export function usePublicScan() {
       async function poll(scanId: string, signal: AbortSignal) {
         const deadline = Date.now() + POLL_TIMEOUT_MS;
         let started = false;
+        let lostPolls = 0;
 
         while (Date.now() < deadline) {
           await new Promise((resolve) =>
@@ -135,7 +138,11 @@ export function usePublicScan() {
           ).catch(() => null);
           if (signal.aborted) return;
           // The scan runs on the server: one lost request says nothing about it.
-          if (!res || (!res.ok && res.status !== 404)) continue;
+          if (!res || (!res.ok && res.status !== 404)) {
+            if (++lostPolls < MAX_LOST_POLLS) continue;
+            break;
+          }
+          lostPolls = 0;
           if (!res.ok) {
             setErrorKind("scan_failed");
             setPhase("error");

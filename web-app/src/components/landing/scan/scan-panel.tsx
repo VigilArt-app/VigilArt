@@ -57,12 +57,14 @@ export const ScanPanel = (): React.JSX.Element => {
     allowance?.paused === true && (phase === "idle" || phase === "error");
   // The picture is kept, so one click scans it again. Not after a refused file
   // or a used-up allowance: the same request would be refused again.
+  const noScanLeft = allowance?.remaining === 0;
   const canRetry =
     phase === "error" &&
+    !noScanLeft &&
     (errorKind === "scan_failed" ||
       errorKind === "generic" ||
       errorKind === "bot_check");
-  const budgetSpent = allowance?.remaining === 0 && phase === "idle";
+  const budgetSpent = noScanLeft && phase === "idle";
 
   const errorMessage = useMemo(() => {
     const kind = localError ?? errorKind;
@@ -90,6 +92,8 @@ export const ScanPanel = (): React.JSX.Element => {
   const onScan = useCallback(async () => {
     if (!picked) return;
     setTokensSpent((count) => count + 1);
+    // Single use: left in place, a quick retry would send it again and be refused.
+    setTurnstileToken(null);
     // FileDropzone already compressed it on the way in.
     await start(picked.file, turnstileToken);
   }, [picked, turnstileToken, start]);
@@ -299,6 +303,14 @@ export const ScanPanel = (): React.JSX.Element => {
         {errorMessage && (
           <p className="mt-3 text-sm text-destructive" role="alert">
             {errorMessage}
+            {phase === "error" && errorKind === "scan_failed" && (
+              <>
+                {" "}
+                {t(canRetry
+                  ? "landing_page.upload.retry_same_image"
+                  : "landing_page.upload.budget_spent_title")}
+              </>
+            )}
           </p>
         )}
 
@@ -306,7 +318,7 @@ export const ScanPanel = (): React.JSX.Element => {
 
         <Button
           className="mt-4 w-full shrink-0"
-          disabled={isPublicScanDisabled({
+          disabled={noScanLeft || isPublicScanDisabled({
             hasFile: Boolean(picked),
             busy,
             turnstileRequired: TURNSTILE_SITE_KEY !== null,

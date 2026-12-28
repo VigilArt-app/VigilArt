@@ -4,6 +4,10 @@ import { PUBLIC_SCAN_PREVIEW_MATCHES } from "@vigilart/shared";
 import { PublicScanProcessor } from "./public-scan.processor";
 import { VisualSearchService } from "../visualsearch/visual-search.service";
 import { VisualSearchError } from "../visualsearch/visual-search.error";
+import {
+  SerpApiAccountService,
+  SearchQuotaExhaustedException
+} from "../serpapilens/serpapi-account.service";
 import { StorageService } from "../storage/storage.service";
 import { PUBLIC_SCAN_JOB } from "./public-scan.constants";
 
@@ -23,10 +27,12 @@ const job = (storageKey = "public-scans/abc.png", attemptsMade = 0) =>
 describe("PublicScanProcessor", () => {
   let processor: PublicScanProcessor;
   let visualSearch: { aggregate: jest.Mock };
+  let serpApiAccount: { reserveSearches: jest.Mock };
   let storage: { getDownloadUrl: jest.Mock; deleteImage: jest.Mock };
 
   beforeEach(async () => {
     visualSearch = { aggregate: jest.fn() };
+    serpApiAccount = { reserveSearches: jest.fn().mockResolvedValue(() => undefined) };
     storage = {
       getDownloadUrl: jest.fn().mockResolvedValue("https://dl.example"),
       deleteImage: jest.fn().mockResolvedValue(undefined)
@@ -36,11 +42,31 @@ describe("PublicScanProcessor", () => {
       providers: [
         PublicScanProcessor,
         { provide: VisualSearchService, useValue: visualSearch },
-        { provide: StorageService, useValue: storage }
+        { provide: StorageService, useValue: storage },
+        { provide: SerpApiAccountService, useValue: serpApiAccount }
       ]
     }).compile();
 
     processor = module.get(PublicScanProcessor);
+  });
+
+  it("Should reserve a search for each retry, the upload having reserved the first", async () => {
+    visualSearch.aggregate.mockResolvedValue([]);
+
+    await processor.process(job("public-scans/abc.png", 0));
+    expect(serpApiAccount.reserveSearches).not.toHaveBeenCalled();
+    await processor.process(job("public-scans/abc.png", 1));
+    expect(serpApiAccount.reserveSearches).toHaveBeenCalledWith(1);
+  });
+
+  it("Should stop retrying when the shared account has no search left", async () => {
+    serpApiAccount.reserveSearches.mockRejectedValue(new SearchQuotaExhaustedException("2026-11-05"));
+
+    await expect(
+      processor.process(job("public-scans/abc.png", 1))
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+    expect(visualSearch.aggregate).not.toHaveBeenCalled();
+    expect(storage.deleteImage).toHaveBeenCalledWith("public-scans/abc.png");
   });
 
   // The account gate is the truncation. If the full list came back, every

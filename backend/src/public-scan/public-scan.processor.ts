@@ -10,6 +10,7 @@ import {
 } from "@vigilart/shared";
 import { VisualSearchService } from "../visualsearch/visual-search.service";
 import { VisualSearchError } from "../visualsearch/visual-search.error";
+import { SerpApiAccountService } from "../serpapilens/serpapi-account.service";
 import { StorageService } from "../storage/storage.service";
 import { normalizeMatchUrl } from "../common/utils/website-class";
 import type { PublicScanJobData } from "./services/public-scan.service";
@@ -25,7 +26,8 @@ export class PublicScanProcessor extends WorkerHost {
 
   constructor(
     private readonly visualSearchService: VisualSearchService,
-    private readonly storageService: StorageService
+    private readonly storageService: StorageService,
+    private readonly serpApiAccount: SerpApiAccountService
   ) {
     super();
   }
@@ -37,6 +39,9 @@ export class PublicScanProcessor extends WorkerHost {
     let result: PublicScanResult;
     try {
       const downloadUrl = await this.storageService.getDownloadUrl(storageKey);
+      // The upload reserved the first search only. The account is shared with the
+      // artists' scans: with nothing left on it, this fails and stops the retries.
+      if (job.attemptsMade > 0) await this.serpApiAccount.reserveSearches(1);
       const matches = await this.visualSearchService.aggregate(downloadUrl);
       result = this.summarize(matches);
     } catch (error) {
