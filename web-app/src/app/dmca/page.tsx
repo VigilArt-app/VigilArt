@@ -45,8 +45,8 @@ export default function DmcaPage() {
           savingProfile={dmca.savingProfile}
           t={t}
           onProfileChange={dmca.handleProfileChange}
-          onSaveProfile={dmca.saveProfile}
-          onNext={() => dmca.setCurrentStep(2)}
+          onSaveAndContinue={dmca.saveProfileAndContinue}
+          onSkip={() => dmca.goToStep(2)}
         />
       )}
 
@@ -62,9 +62,8 @@ export default function DmcaPage() {
           selectedPlatform={dmca.selectedPlatform}
           selectedPlatformSlug={dmca.selectedPlatformSlug}
           t={t}
-          onBack={() => dmca.setCurrentStep(1)}
-          onNext={() => dmca.activeNotice && dmca.setCurrentStep(3)}
-          onPrepareNotice={dmca.handlePrepareNotice}
+          onBack={() => dmca.goToStep(1)}
+          onPrepareNotice={dmca.prepareNoticeAndContinue}
           onUpdatePath={dmca.updatePath}
           onSelectedPlatformChange={dmca.setSelectedPlatformSlug}
         />
@@ -80,7 +79,7 @@ export default function DmcaPage() {
           selectedPlatform={dmca.selectedPlatform}
           submittingStatus={dmca.submittingStatus}
           t={t}
-          onBack={() => dmca.setCurrentStep(2)}
+          onBack={() => dmca.goToStep(2)}
           onCopyToClipboard={dmca.copyToClipboard}
           onGenerate={dmca.handleGenerate}
           onMarkSubmitted={dmca.handleMarkSubmitted}

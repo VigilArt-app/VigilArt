@@ -87,11 +87,9 @@ test("a page translated by the browser goes through the whole DMCA form without 
   await page.goto("/dmca");
 
   // Step 1
-  await page.getByRole("button", { name: "Save DMCA profile" }).waitFor({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Save and continue" }).waitFor({ timeout: 20_000 });
   await translatePage(page);
-  await page.getByRole("button", { name: "Save DMCA profile" }).click();
-  await expect(page.getByText("DMCA profile saved.")).toBeVisible();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
 
   // Step 2, the step where the crash was reported
   await page.getByRole("combobox").first().selectOption("INSTAGRAM");
@@ -108,21 +106,19 @@ test("a page translated by the browser goes through the whole DMCA form without 
     await page.locator(`#dmca-${field}`).fill(value);
   }
   await translatePage(page);
-  await page.getByRole("button", { name: "Prepare notice" }).click();
-  await expect(page.getByText("DMCA notice prepared.")).toBeVisible();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Prepare my request and continue" }).click();
+  await expect(page.getByText("Request prepared. Nothing has been sent yet.")).toBeVisible();
 
   // Step 3
   await translatePage(page);
-  await page.getByRole("button", { name: "Generate email + PDF" }).click();
   await expect(page.getByText("DMCA Takedown Notice")).toBeVisible();
   await translatePage(page);
   await page.getByRole("button", { name: "Copy subject" }).click();
   await page.getByRole("button", { name: "Copy body" }).click();
-  await page.getByRole("button", { name: "Mark as submitted" }).click();
+  await page.getByRole("button", { name: "Mark as sent" }).click();
   await translatePage(page);
   await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByText("Notice marked as submitted.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Request marked as sent.")).toBeVisible();
 
   await expect(page.getByText("Application error")).toBeHidden();
   expect(crashes).toEqual([]);

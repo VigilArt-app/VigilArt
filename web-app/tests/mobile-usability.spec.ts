@@ -84,17 +84,17 @@ test("the phone menu closes once a page is chosen", async ({ page }) => {
 test("a DMCA notice can go from step 1 to step 3 on a phone (fr)", async ({ page }) => {
   await signIn(page, "fr");
   await page.goto("/dmca");
-  const next = page.getByRole("button", { name: /Suivant/ });
-  await expect(next.first()).toBeVisible({ timeout: 20_000 });
-  await expectOnScreen(next.first());
-  await next.first().tap();
+  const save = page.getByRole("button", { name: "Enregistrer et continuer" });
+  await expect(save).toBeVisible({ timeout: 20_000 });
+  await expectOnScreen(save);
+  await save.tap();
 
   await page.locator("select").first().selectOption({ label: "Etsy" });
-  await page.getByRole("button", { name: /Préparer/ }).tap();
-  await expect(next.last()).toBeEnabled();
-  await expectOnScreen(next.last());
-  await next.last().tap();
-  await expect(page.getByRole("button", { name: /Nouveau rapport/ })).toBeVisible();
+  const prepare = page.getByRole("button", { name: "Préparer ma demande et continuer" });
+  await expectOnScreen(prepare);
+  await prepare.tap();
+  await expectOnScreen(page.getByRole("link", { name: "Ouvrir le formulaire de Etsy" }));
+  await expectOnScreen(page.getByRole("button", { name: "Marquer comme envoyée" }));
 });
 
 test("the upload dialog stays usable with several files and a long file name (fr)", async ({ page }) => {

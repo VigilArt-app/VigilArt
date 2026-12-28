@@ -15,8 +15,8 @@ type DmcaProfileStepProps = {
   savingProfile: boolean;
   t: TFunction;
   onProfileChange: (key: keyof ProfileFormState, value: string) => void;
-  onSaveProfile: () => void;
-  onNext: () => void;
+  onSaveAndContinue: () => void;
+  onSkip: () => void;
 };
 
 export function DmcaProfileStep({
@@ -26,8 +26,8 @@ export function DmcaProfileStep({
   savingProfile,
   t,
   onProfileChange,
-  onSaveProfile,
-  onNext,
+  onSaveAndContinue,
+  onSkip,
 }: DmcaProfileStepProps) {
   return (
     <div className="rounded-xl border p-4 sm:p-8 space-y-6">
@@ -132,17 +132,15 @@ export function DmcaProfileStep({
         </div>
       </div>
 
-      <div className="flex gap-3 justify-between flex-wrap">
-        <div className="flex flex-wrap gap-3">
-          <Button className="text-base" size="lg" onClick={onSaveProfile} disabled={savingProfile}>
-            {/* Text in its own element: browser translation swaps bare text nodes, and React then crashes when it inserts the icon next to them. */}
-            {savingProfile && <Loader2 className="size-5 animate-spin mr-2" />}
-            <span>{t("dmca_page.save_profile")}</span>
-          </Button>
-          <Button size="lg" onClick={onNext} className="gap-2 text-base">
-            {t("dmca_page.next")} →
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button className="text-base" size="lg" onClick={onSaveAndContinue} disabled={savingProfile}>
+          {/* Text in its own element: browser translation swaps bare text nodes, and React then crashes when it inserts the icon next to them. */}
+          {savingProfile && <Loader2 className="size-5 animate-spin mr-2" />}
+          <span>{t("dmca_page.save_profile")}</span>
+        </Button>
+        <Button className="text-base" size="lg" variant="ghost" onClick={onSkip} disabled={savingProfile}>
+          {t("dmca_page.skip_profile")}
+        </Button>
       </div>
     </div>
   );

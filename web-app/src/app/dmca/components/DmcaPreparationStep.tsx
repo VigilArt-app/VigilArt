@@ -21,7 +21,6 @@ type DmcaPreparationStepProps = {
   selectedPlatformSlug: string;
   t: TFunction;
   onBack: () => void;
-  onNext: () => void;
   onPrepareNotice: () => void;
   onUpdatePath: (path: PathPart[], value: JsonLike) => void;
   onSelectedPlatformChange: (value: string) => void;
@@ -39,7 +38,6 @@ export function DmcaPreparationStep({
   selectedPlatformSlug,
   t,
   onBack,
-  onNext,
   onPrepareNotice,
   onUpdatePath,
   onSelectedPlatformChange,
@@ -121,26 +119,19 @@ export function DmcaPreparationStep({
         <Button className="text-base" size="lg" variant="outline" onClick={onBack}>
           ← {t("dmca_page.back")}
         </Button>
-        <div className="flex flex-wrap gap-3">
-          <Button className="text-base" size="lg" onClick={onPrepareNotice} disabled={preparingNotice || !selectedPlatform}>
-            {/* Text in its own element: browser translation swaps bare text nodes, and React then crashes when it inserts the icon next to them. */}
-            {preparingNotice && <Loader2 className="size-5 animate-spin mr-2" />}
-            <span>{t("dmca_page.prepare_notice")}</span>
-          </Button>
-          <Button size="lg"
-            onClick={onNext}
-            disabled={!activeNotice}
-            className="gap-2 text-base"
-          >
-            {t("dmca_page.next")} →
-          </Button>
-        </div>
-        {/* Testers did not see why "Next" stayed disabled: say what unlocks it. */}
-        {!activeNotice && (
-          <p className="w-full text-right text-sm text-muted-foreground" role="status">
-            {t("dmca_page.prepare_notice_to_continue")}
-          </p>
-        )}
+        <Button
+          className="h-auto min-h-10 whitespace-normal py-2 text-base"
+          size="lg"
+          onClick={onPrepareNotice}
+          disabled={preparingNotice || !selectedPlatform}
+        >
+          {/* Text in its own element: browser translation swaps bare text nodes, and React then crashes when it inserts the icon next to them. */}
+          {preparingNotice && <Loader2 className="size-5 animate-spin mr-2" />}
+          <span>{t("dmca_page.prepare_notice")}</span>
+        </Button>
+        <p className="w-full text-right text-sm text-muted-foreground">
+          {t("dmca_page.prepare_sends_nothing")}
+        </p>
       </div>
     </div>
   );
