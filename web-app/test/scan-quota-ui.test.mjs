@@ -160,11 +160,15 @@ test("an account without artwork is only offered to add one", () => {
     const unknown = renderActions(state, locale, false, { count: null, limit: 3 });
     assert.match(unknown, scan);
     assert.doesNotMatch(unknown, /disabled=""/);
+    // Before the first answer, a new account must not be able to start a scan.
+    assert.match(renderActions(state, locale, false, { count: null, limit: 3, loading: true }), /disabled=""/);
   }
 });
 
-test("an active scan still disables launch when quota is available", () => {
-  assert.match(renderActions({ quota: { remaining: 2, limit: 3, nextAvailableAt: null }, loading: false, error: null }, "en", true), /disabled=""/);
+test("an active scan can be reopened but not started twice", () => {
+  const html = renderActions({ quota: { remaining: 1, limit: 3, nextAvailableAt: null }, loading: false, error: null }, "en", true);
+  assert.match(html, /View the scan in progress/);
+  assert.doesNotMatch(html, /Start a scan/);
 });
 
 const scanHarness = (fetcher, onScanQuotaChange) => {

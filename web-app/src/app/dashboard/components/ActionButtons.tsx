@@ -19,9 +19,9 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploads, setUploads] = useState(0);
   const { t } = useTranslation();
-  const { blocked, launch, quotaNote, modal } = useScanLauncher(onScanComplete);
+  const { blocked, scanning, launch, quotaNote, modal } = useScanLauncher(onScanComplete);
   // null means unknown: the scan stays available and the server decides.
-  const { count: artworkCount, limit: artworkLimit } = useArtworkCount(uploads);
+  const { count: artworkCount, limit: artworkLimit, loading: countLoading } = useArtworkCount(uploads);
 
   const handleUploadComplete = () => {
     setUploads((value) => value + 1);
@@ -66,9 +66,9 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
                   </p>
                 )}
               </div>
-              <Button size="lg" className="h-12 px-8 text-base" onClick={() => void launch()} disabled={blocked}>
+              <Button size="lg" className="h-12 px-8 text-base" onClick={() => void launch()} disabled={blocked || countLoading}>
                 <Search className="size-5" />
-                <span>{t("artworks_report_page.create_report")}</span>
+                <span>{t(scanning ? "artworks_report_page.view_running_scan" : "artworks_report_page.create_report")}</span>
               </Button>
             </div>
           </>

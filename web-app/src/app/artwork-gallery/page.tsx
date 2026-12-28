@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, Upload } from "lucide-react";
 import {
   ArtworkReportInsights,
@@ -55,6 +55,8 @@ export default function ArtworkGalleryPage() {
     useState<ArtworkWithInsights | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const { user, loading } = useAuth();
+  const loadedCount = useRef(0);
+  loadedCount.current = artworks.length;
   // Lives here, not in the details panel: the panel drops its scan button as
   // soon as the artwork is scanned, and would take the results dialog with it.
   const scan = useScanLauncher(() => setRefreshKey((value) => value + 1));
@@ -78,7 +80,16 @@ export default function ArtworkGalleryPage() {
           fetchArtworkReportInsights(userId)
         ]);
 
-        const enrichedArtworks: ArtworkWithInsights[] = page.items.map(
+        // A refresh keeps the pages the user had already opened.
+        const items = [...page.items];
+        let cursor = page.nextCursor;
+        while (cursor && items.length < loadedCount.current) {
+          const next = await fetchArtworks(userId, cursor);
+          items.push(...next.items);
+          cursor = next.nextCursor;
+        }
+
+        const enrichedArtworks: ArtworkWithInsights[] = items.map(
           (artwork) => ({
             ...artwork,
             reportInsights: insights.insights[artwork.id],
@@ -92,7 +103,7 @@ export default function ArtworkGalleryPage() {
         setFilteredArtworks(enrichedArtworks);
         setSelectedArtwork((current) =>
           current && (enrichedArtworks.find(({ id }) => id === current.id) ?? current));
-        setNextCursor(page.nextCursor);
+        setNextCursor(cursor);
       } catch {
         // Errors are already surfaced via toast in the fetch helpers.
       } finally {
@@ -300,7 +311,7 @@ export default function ArtworkGalleryPage() {
                 aria-describedby="scan-covers-all"
               >
                 <Search className="size-5" />
-                <span>{t("artworks_report_page.create_report")}</span>
+                <span>{t(scan.scanning ? "artworks_report_page.view_running_scan" : "artworks_report_page.create_report")}</span>
               </Button>
               <p id="scan-covers-all" className="text-sm font-medium">
                 {t("artworks_report_page.scan_covers_all")}

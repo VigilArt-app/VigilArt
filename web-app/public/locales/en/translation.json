@@ -308,6 +308,7 @@
     "scan_covers_count_one": "The scan will check your artwork.",
     "scan_covers_count_other": "The scan will check your {{count}} artworks.",
     "scan_covers_all": "The scan covers all your artworks, not only this one.",
+    "view_running_scan": "View the scan in progress",
     "copies_found_one": "{{count}} copy found",
     "copies_found_other": "{{count}} copies found",
     "view_results": "View results",

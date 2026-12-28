@@ -308,6 +308,7 @@
     "scan_covers_count_one": "Le scan analysera votre œuvre.",
     "scan_covers_count_other": "Le scan analysera vos {{count}} œuvres.",
     "scan_covers_all": "Le scan porte sur toutes vos œuvres, pas seulement celle-ci.",
+    "view_running_scan": "Voir le scan en cours",
     "copies_found_one": "{{count}} copie trouvée",
     "copies_found_other": "{{count}} copies trouvées",
     "view_results": "Voir les résultats",
