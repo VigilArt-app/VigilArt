@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Search, Upload } from "lucide-react";
 import {
   ArtworkReportInsights,
   ArtworkWithInsights,
@@ -21,6 +21,9 @@ import { EmptyState } from "./components/EmptyState";
 import EditArtworkModal from "./components/EditArtworkModal";
 import { Button } from "@/src/components/ui/button";
 import { UploadModal } from "../dashboard/components/UploadModal";
+import { ReportModal } from "../dashboard/components/ReportModal";
+import { ScanQuotaNote } from "../dashboard/components/ScanQuotaNote";
+import { useScanLauncher } from "@/src/hooks/useScanLauncher";
 import { useAuth } from "@/src/components/contexts/authContext";
 import { FREE_ARTWORK_LIMIT } from "@vigilart/shared/constants";
 import { useTranslation } from "react-i18next";
@@ -52,6 +55,9 @@ export default function ArtworkGalleryPage() {
     useState<ArtworkWithInsights | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const { user, loading } = useAuth();
+  // Lives here, not in the details panel: the panel drops its scan button as
+  // soon as the artwork is scanned, and would take the results dialog with it.
+  const scan = useScanLauncher(() => setRefreshKey((value) => value + 1));
 
   useEffect(() => {
     const loadArtworks = async () => {
@@ -84,6 +90,8 @@ export default function ArtworkGalleryPage() {
         setInsightsAvailable(insights.available);
         setArtworks(enrichedArtworks);
         setFilteredArtworks(enrichedArtworks);
+        setSelectedArtwork((current) =>
+          current && (enrichedArtworks.find(({ id }) => id === current.id) ?? current));
         setNextCursor(page.nextCursor);
       } catch {
         // Errors are already surfaced via toast in the fetch helpers.
@@ -278,7 +286,31 @@ export default function ArtworkGalleryPage() {
         )}
       </div>
 
-      {selectedArtwork && <ArtworkDetails artwork={selectedArtwork} onClose={() => setSelectedArtwork(null)} />}
+      {selectedArtwork && (
+        <ArtworkDetails
+          artwork={selectedArtwork}
+          onClose={() => setSelectedArtwork(null)}
+          scanAction={
+            <div className="space-y-2">
+              <Button
+                size="lg"
+                className="w-full text-base"
+                onClick={() => void scan.launch()}
+                disabled={scan.blocked}
+                aria-describedby="scan-covers-all"
+              >
+                <Search className="size-5" />
+                <span>{t("artworks_report_page.create_report")}</span>
+              </Button>
+              <p id="scan-covers-all" className="text-sm font-medium">
+                {t("artworks_report_page.scan_covers_all")}
+              </p>
+              <ScanQuotaNote {...scan.quotaNote} />
+            </div>
+          }
+        />
+      )}
+      <ReportModal {...scan.modal} />
 
       <DeleteDialog
         open={deleteDialogOpen}

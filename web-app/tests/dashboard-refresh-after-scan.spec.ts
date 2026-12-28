@@ -66,7 +66,10 @@ test("dashboard shows the new report and statistics after a scan, without a relo
 
   await page.getByRole("button", { name: "Start a scan" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Report created", { exact: false })).toBeVisible();
+  await expect(dialog.getByText("3 copies found")).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /View page/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "View results" }).click();
+  await expect(dialog.getByRole("link", { name: /View page/ })).toHaveCount(3);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
@@ -75,4 +78,25 @@ test("dashboard shows the new report and statistics after a scan, without a relo
   await expect(page.getByText("No scans found")).toBeHidden();
   await expect(page.getByText("No reports yet")).toBeHidden();
   await expect(page.getByRole("button", { name: /^peach1 3 / })).toBeVisible();
+});
+
+test("a scan can start from an artwork never scanned, and its results stay open", async ({ context, page, baseURL }) => {
+  await context.addCookies([
+    { name: "language", value: "en", url: baseURL! },
+    { name: "auth_token", value: "browser-test-only", url: baseURL!, httpOnly: true },
+  ]);
+  await mockBackend(page);
+  await page.goto("/artwork-gallery");
+  await page.getByText("peach1.png").first().click({ timeout: 20_000 });
+
+  const scan = page.getByRole("button", { name: "Start a scan" });
+  await expect(scan).toHaveAccessibleDescription("The scan covers all your artworks, not only this one.");
+  await scan.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("3 copies found")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // The artwork is now scanned: the panel shows its matches instead of the button.
+  await expect(scan).toHaveCount(0);
+  await expect(page.getByText("Selected artwork")).toBeVisible();
 });
