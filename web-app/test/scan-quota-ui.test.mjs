@@ -160,6 +160,8 @@ test("an account without artwork cannot launch a scan and is told why", () => {
     const unknown = renderActions(state, locale, false, { count: null, limit: 3 });
     assert.doesNotMatch(unknown, /disabled=""/);
     assert.doesNotMatch(unknown, reason);
+    // Before the first answer, a new account must not be able to start a scan.
+    assert.match(renderActions(state, locale, false, { count: null, limit: 3, loading: true }), /disabled=""/);
   }
 });
 

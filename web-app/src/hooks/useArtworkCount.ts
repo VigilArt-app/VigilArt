@@ -10,12 +10,18 @@ interface UseArtworkCountResult {
   count: number | null;
   /** null when the account has no artwork cap. */
   limit: number | null;
+  /** True until the first answer, or its failure. */
+  loading: boolean;
 }
+
+// A hung request must not leave the scan button disabled for good.
+const REQUEST_TIMEOUT_MS = 15 * 1000;
 
 export const useArtworkCount = (refreshKey = 0): UseArtworkCountResult => {
   const { user } = useAuth();
   const userId = user?.id;
   const [count, setCount] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!userId) return;
@@ -28,7 +34,9 @@ export const useArtworkCount = (refreshKey = 0): UseArtworkCountResult => {
         do {
           const params = new URLSearchParams({ limit: "100" });
           if (cursor) params.set("cursor", cursor);
-          const res = await authenticatedFetch(`/artworks/user/${userId}?${params}`);
+          const res = await authenticatedFetch(`/artworks/user/${userId}?${params}`, {
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          });
           if (!res.ok) throw new Error(`Failed to count artworks (${res.status})`);
           const { data } = await res.json();
           total += data.items.length;
@@ -37,6 +45,8 @@ export const useArtworkCount = (refreshKey = 0): UseArtworkCountResult => {
         if (!cancelled) setCount(total);
       } catch {
         if (!cancelled) setCount(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
@@ -46,5 +56,5 @@ export const useArtworkCount = (refreshKey = 0): UseArtworkCountResult => {
     };
   }, [userId, refreshKey]);
 
-  return { count, limit: user?.subscriptionTier === "FREE" ? FREE_ARTWORK_LIMIT : null };
+  return { count, limit: user?.subscriptionTier === "FREE" ? FREE_ARTWORK_LIMIT : null, loading };
 };

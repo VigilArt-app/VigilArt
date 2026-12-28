@@ -23,9 +23,9 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
   const { loading, error, report, progress, handleCreate, resetState } =
     useCreateReport(refresh, onScanComplete);
   const [uploads, setUploads] = useState(0);
-  const { count: artworkCount, limit: artworkLimit } = useArtworkCount(uploads);
+  const { count: artworkCount, limit: artworkLimit, loading: countLoading } = useArtworkCount(uploads);
   const noArtwork = artworkCount === 0;
-  const scanDisabled = loading || noArtwork || quota?.remaining === 0;
+  const scanDisabled = loading || countLoading || noArtwork || quota?.remaining === 0;
 
   const handleUploadComplete = () => {
     setUploads((value) => value + 1);
