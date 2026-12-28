@@ -5,6 +5,11 @@ export const PUBLIC_SCAN_JOB = "run-public-scan";
 // budget were misconfigured, at most this many paid searches can be in flight.
 export const PUBLIC_SCAN_CONCURRENCY = 2;
 
+// Same retry policy as the scheduled dashboard scans (ReportsService): a short
+// provider outage should not cost the visitor their scan.
+export const PUBLIC_SCAN_ATTEMPTS = 3;
+export const PUBLIC_SCAN_RETRY_DELAY_MS = 5000;
+
 // Uploads are buffered in memory before the type check, so this is also the
 // amount of memory one request can claim.
 export const PUBLIC_SCAN_MAX_FILE_BYTES = 5 * 1024 * 1024;

@@ -9,9 +9,12 @@ import type {
 import { API_BASE_URL } from "../config";
 
 const POLL_INTERVAL_MS = 2000;
-// The Google Lens call can take 120 seconds; this leaves room for a queue wait
-// on top before the visitor is told the scan will not arrive.
-const POLL_TIMEOUT_MS = 3 * 60 * 1000;
+// The worker makes up to 3 attempts of 120 seconds, 15 seconds of pauses
+// included; this leaves room for a queue wait on top. Giving up earlier would
+// invite the visitor to pay for a second scan while the first one still runs.
+const POLL_TIMEOUT_MS = 8 * 60 * 1000;
+// About 30 seconds without any answer: past a blip, the visitor must be told.
+const MAX_LOST_POLLS = 15;
 
 export type ScanPhase = "idle" | "uploading" | "scanning" | "done" | "error";
 
@@ -20,6 +23,7 @@ export type ScanErrorKind =
   | "too_large"
   | "bot_check"
   | "rate_limited"
+  | "scan_failed"
   | "generic";
 
 interface Envelope<T> {
@@ -41,6 +45,7 @@ export function usePublicScan() {
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [result, setResult] = useState<PublicScanResult | null>(null);
   const [errorKind, setErrorKind] = useState<ScanErrorKind | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [allowance, setAllowance] = useState<PublicScanAllowance | null>(null);
 
   // One controller for the whole scan so leaving the page cancels both the
@@ -83,6 +88,7 @@ export function usePublicScan() {
 
       setResult(null);
       setErrorKind(null);
+      setRetrying(false);
       setPhase("uploading");
 
       try {
@@ -117,6 +123,8 @@ export function usePublicScan() {
 
       async function poll(scanId: string, signal: AbortSignal) {
         const deadline = Date.now() + POLL_TIMEOUT_MS;
+        let started = false;
+        let lostPolls = 0;
 
         while (Date.now() < deadline) {
           await new Promise((resolve) =>
@@ -127,34 +135,44 @@ export function usePublicScan() {
           const res = await fetch(
             `${API_BASE_URL}/public-scan/${scanId}`,
             { signal }
-          );
+          ).catch(() => null);
+          if (signal.aborted) return;
+          // The scan runs on the server: one lost request says nothing about it.
+          if (!res || (!res.ok && res.status !== 404)) {
+            if (++lostPolls < MAX_LOST_POLLS) continue;
+            break;
+          }
+          lostPolls = 0;
           if (!res.ok) {
-            setErrorKind("generic");
+            setErrorKind("scan_failed");
             setPhase("error");
             return;
           }
 
           const body: Envelope<PublicScanStatus> = await res.json();
+          if (body.data.state === "running") started = true;
+          // Back in the queue after running: the server is about to try again.
+          if (body.data.state === "pending" && started) setRetrying(true);
           if (body.data.state === "done" && body.data.result) {
             setResult(body.data.result);
             setPhase("done");
             return;
           }
           if (body.data.state === "failed") {
-            setErrorKind("generic");
+            setErrorKind("scan_failed");
             setPhase("error");
             return;
           }
         }
 
-        // The scan may still finish server-side, but the visitor has waited
-        // three minutes and needs an answer rather than an endless spinner.
-        setErrorKind("generic");
+        // The scan may still finish server-side, but the visitor needs an answer
+        // rather than an endless spinner.
+        setErrorKind("scan_failed");
         setPhase("error");
       }
     },
     [refreshAllowance]
   );
 
-  return { phase, result, errorKind, allowance, start, reset };
+  return { phase, result, errorKind, retrying, allowance, start, reset };
 }

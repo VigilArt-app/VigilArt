@@ -17,8 +17,9 @@ means uploading the artwork again, because there is nothing to migrate.
 
 ## The lifecycle rule you have to set by hand
 
-`PublicScanProcessor.process` deletes the image in a `finally`, so it goes even
-when the scan fails. Two paths escape that: the worker dying mid-scan, and R2
+`PublicScanProcessor.process` deletes the image when the scan ends, whether it
+succeeded or failed. A scan that hits a temporary provider error is retried (3
+attempts in all), and the image is kept until the last one. Two paths escape that: the worker dying mid-scan, and R2
 refusing the delete. This rule sweeps what they leave behind. It is not in code
 because R2 lifecycle rules are bucket configuration, not application state.
 

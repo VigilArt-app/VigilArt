@@ -1,26 +1,38 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { Job } from "bullmq";
+import { Job, UnrecoverableError } from "bullmq";
 import { PUBLIC_SCAN_PREVIEW_MATCHES } from "@vigilart/shared";
 import { PublicScanProcessor } from "./public-scan.processor";
 import { VisualSearchService } from "../visualsearch/visual-search.service";
+import { VisualSearchError } from "../visualsearch/visual-search.error";
+import {
+  SerpApiAccountService,
+  SearchQuotaExhaustedException
+} from "../serpapilens/serpapi-account.service";
 import { StorageService } from "../storage/storage.service";
 import { PUBLIC_SCAN_JOB } from "./public-scan.constants";
 
 const match = (url: string, category = "SOCIAL") =>
   ({ url, category, websiteName: "example", unsafeDomain: false }) as never;
 
-const job = (storageKey = "public-scans/abc.png") =>
-  ({ name: PUBLIC_SCAN_JOB, data: { storageKey } }) as Job<{
+const job = (storageKey = "public-scans/abc.png", attemptsMade = 0) =>
+  ({
+    name: PUBLIC_SCAN_JOB,
+    data: { storageKey },
+    attemptsMade,
+    opts: { attempts: 3 }
+  }) as Job<{
     storageKey: string;
   }>;
 
 describe("PublicScanProcessor", () => {
   let processor: PublicScanProcessor;
   let visualSearch: { aggregate: jest.Mock };
+  let serpApiAccount: { reserveSearches: jest.Mock };
   let storage: { getDownloadUrl: jest.Mock; deleteImage: jest.Mock };
 
   beforeEach(async () => {
     visualSearch = { aggregate: jest.fn() };
+    serpApiAccount = { reserveSearches: jest.fn().mockResolvedValue(() => undefined) };
     storage = {
       getDownloadUrl: jest.fn().mockResolvedValue("https://dl.example"),
       deleteImage: jest.fn().mockResolvedValue(undefined)
@@ -30,11 +42,31 @@ describe("PublicScanProcessor", () => {
       providers: [
         PublicScanProcessor,
         { provide: VisualSearchService, useValue: visualSearch },
-        { provide: StorageService, useValue: storage }
+        { provide: StorageService, useValue: storage },
+        { provide: SerpApiAccountService, useValue: serpApiAccount }
       ]
     }).compile();
 
     processor = module.get(PublicScanProcessor);
+  });
+
+  it("Should reserve a search for each retry, the upload having reserved the first", async () => {
+    visualSearch.aggregate.mockResolvedValue([]);
+
+    await processor.process(job("public-scans/abc.png", 0));
+    expect(serpApiAccount.reserveSearches).not.toHaveBeenCalled();
+    await processor.process(job("public-scans/abc.png", 1));
+    expect(serpApiAccount.reserveSearches).toHaveBeenCalledWith(1);
+  });
+
+  it("Should stop retrying when the shared account has no search left", async () => {
+    serpApiAccount.reserveSearches.mockRejectedValue(new SearchQuotaExhaustedException("2026-11-05"));
+
+    await expect(
+      processor.process(job("public-scans/abc.png", 1))
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+    expect(visualSearch.aggregate).not.toHaveBeenCalled();
+    expect(storage.deleteImage).toHaveBeenCalledWith("public-scans/abc.png");
   });
 
   // The account gate is the truncation. If the full list came back, every
@@ -96,6 +128,42 @@ describe("PublicScanProcessor", () => {
     visualSearch.aggregate.mockRejectedValue(new Error("lens down"));
 
     await expect(processor.process(job())).rejects.toThrow("lens down");
+    expect(storage.deleteImage).toHaveBeenCalledTimes(1);
+  });
+
+  // The next attempt searches the same image: deleting it here would make every
+  // retry fail.
+  it.each(["timeout", "rate_limit", "provider_error"] as const)(
+    "Should keep the image for the next attempt after a %s",
+    async (failure) => {
+      visualSearch.aggregate.mockRejectedValue(new VisualSearchError(failure));
+
+      const attempt = processor.process(job("public-scans/abc.png", 1));
+
+      await expect(attempt).rejects.toMatchObject({ failure });
+      await expect(attempt).rejects.not.toBeInstanceOf(UnrecoverableError);
+      expect(storage.deleteImage).not.toHaveBeenCalled();
+    }
+  );
+
+  it("Should delete the image once the last attempt has failed", async () => {
+    visualSearch.aggregate.mockRejectedValue(new VisualSearchError("timeout"));
+
+    await expect(
+      processor.process(job("public-scans/abc.png", 2))
+    ).rejects.toMatchObject({ failure: "timeout" });
+    expect(storage.deleteImage).toHaveBeenCalledWith("public-scans/abc.png");
+  });
+
+  // A refused API key fails identically on every attempt.
+  it("Should not retry a configuration error, and delete the image at once", async () => {
+    visualSearch.aggregate.mockRejectedValue(
+      new VisualSearchError("invalid_config")
+    );
+
+    await expect(processor.process(job())).rejects.toBeInstanceOf(
+      UnrecoverableError
+    );
     expect(storage.deleteImage).toHaveBeenCalledTimes(1);
   });
 

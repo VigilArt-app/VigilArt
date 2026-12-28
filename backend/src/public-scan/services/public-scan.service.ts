@@ -24,6 +24,8 @@ import { SerpApiAccountService } from "../../serpapilens/serpapi-account.service
 import {
   PUBLIC_SCAN_QUEUE,
   PUBLIC_SCAN_JOB,
+  PUBLIC_SCAN_ATTEMPTS,
+  PUBLIC_SCAN_RETRY_DELAY_MS,
   PUBLIC_SCAN_MAX_FILE_BYTES,
   PUBLIC_SCAN_RESULT_TTL_SECONDS,
   PUBLIC_SCAN_STORAGE_PREFIX
@@ -84,7 +86,8 @@ export class PublicScanService {
         { storageKey } satisfies PublicScanJobData,
         {
           jobId: scanId,
-          attempts: 1,
+          attempts: PUBLIC_SCAN_ATTEMPTS,
+          backoff: { type: "exponential", delay: PUBLIC_SCAN_RETRY_DELAY_MS },
           removeOnComplete: { age: PUBLIC_SCAN_RESULT_TTL_SECONDS },
           removeOnFail: { age: PUBLIC_SCAN_RESULT_TTL_SECONDS }
         }

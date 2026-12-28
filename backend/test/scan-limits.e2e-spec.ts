@@ -45,6 +45,8 @@ describe("Durable scan and artwork limits E2E", () => {
   let serpApiAccount: SerpApiAccountService;
   const accountApi = { get: () => of({ data: { total_searches_left: searchesLeft, plan_renewal_date: "2026-11-05" } }) };
   const getDownloadUrl = jest.fn();
+  const uploadBuffer = jest.fn();
+  const deleteImage = jest.fn();
   const artworkData = (userId: string, label = crypto.randomUUID()) => ({
     userId, originalFilename: `${label}.jpg`, storageKey: `artworks/${label}.jpg`,
     contentType: "image/jpeg", sizeBytes: 10, width: 10, height: 10
@@ -59,7 +61,7 @@ describe("Durable scan and artwork limits E2E", () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ConfigService).useValue(new ConfigService({ DATABASE_URL: databaseUrl,
         REDIS_URL: redisUrl, NODE_ENV: "test", API_PREFIX: "api/v1", JWT_SECRET: "limits-secret", JWT_REFRESH_SECRET: "limits-refresh" }))
-      .overrideProvider(StorageService).useValue({ getDownloadUrl })
+      .overrideProvider(StorageService).useValue({ getDownloadUrl, uploadBuffer, deleteImage })
       .overrideProvider(SerpApiLensService).useValue({ searchImage })
       .overrideProvider(SerpApiAccountService).useValue({
         getQuota: () => serpApiAccount.getQuota(),
@@ -369,6 +371,46 @@ describe("Durable scan and artwork limits E2E", () => {
       const ttls = await Promise.all(keys.map((key) => redis.pttl(key)));
       expect(ttls.some((ttl) => ttl > 29 * 24 * 60 * 60 * 1000 && ttl <= 30 * 24 * 60 * 60 * 1000)).toBe(true);
     } finally { process.env.NODE_ENV = previousEnv; }
+  });
+
+  it("retries a public scan on the same image while counting it once", async () => {
+    const redis = app.get(RedisService);
+    const today = new Date().toISOString().slice(0, 10);
+    const dayKey = `public-scan:budget:${today}`;
+    await redis.del(dayKey, `public-scan:budget:${today.slice(0, 7)}`);
+    // The real Redis counter: the app's own budget is not enforced in tests.
+    const budget = new PublicScanBudgetService(redis, new ConfigService({ NODE_ENV: "production" }));
+    const reserve = jest.spyOn(app.get(PublicScanBudgetService), "reserve").mockImplementation(() => budget.reserve());
+    uploadBuffer.mockReset().mockResolvedValue("https://dl.example");
+    deleteImage.mockReset().mockResolvedValue(undefined);
+    const deletedBeforeSearch: number[] = [];
+    let attempts = 0;
+    searchImage.mockReset().mockImplementation(async () => {
+      attempts += 1;
+      deletedBeforeSearch.push(deleteImage.mock.calls.length);
+      if (attempts < 3) throw new VisualSearchError("timeout");
+      return { metadata: { bestGuessLabels: [], webEntities: [] }, matchingPages: [] };
+    });
+    try {
+      const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+      const started = await request(app.getHttpServer()).post("/api/v1/public-scan")
+        .set("X-Forwarded-For", "203.0.113.50").attach("file", png, "artwork.png");
+      expect(started.status).toBe(201);
+      let status = { state: "pending" };
+      // 5 s then 10 s between attempts.
+      for (const deadline = Date.now() + 25_000; Date.now() < deadline && status.state !== "done" && status.state !== "failed";) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        status = (await request(app.getHttpServer()).get(`/api/v1/public-scan/${started.body.data.scanId}`).expect(200)).body.data;
+      }
+      expect(status.state).toBe("done");
+      expect(attempts).toBe(3);
+      expect(deletedBeforeSearch).toEqual([0, 0, 0]);
+      expect(deleteImage).toHaveBeenCalledTimes(1);
+      expect(await redis.get(dayKey)).toBe("1");
+    } finally {
+      reserve.mockRestore();
+      await redis.del(dayKey, `public-scan:budget:${today.slice(0, 7)}`);
+    }
   });
 
   describe("landing budget", () => {
