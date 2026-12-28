@@ -35,6 +35,7 @@ import {
   type PathPart,
   type ProfileFormState,
   findInvalidFields,
+  findPayloadText,
   isValidEmail,
 } from "./dmca-form-utils";
 
@@ -55,6 +56,7 @@ export function useDmcaPage() {
   const [showProfileValidation, setShowProfileValidation] = useState(false);
 
   const [profileForm, setProfileForm] = useState<ProfileFormState>(EMPTY_PROFILE);
+  const [savedProfile, setSavedProfile] = useState<ProfileFormState>(EMPTY_PROFILE);
   const [profileExists, setProfileExists] = useState(false);
 
   const [noticesByPlatform, setNoticesByPlatform] = useState<Record<string, DmcaNoticeGet>>({});
@@ -73,6 +75,15 @@ export function useDmcaPage() {
   const [dataLoaded, setDataLoaded] = useState(false);
   const [submittingStatus, setSubmittingStatus] = useState(false);
   const { user, loading: authLoading } = useAuth();
+  const activeNoticeIdRef = useRef<string | null>(null);
+  activeNoticeIdRef.current = activeNotice?.id ?? null;
+  const generationRef = useRef(0);
+
+  // Steps have very different heights: without this, step 3 opens halfway down.
+  const goToStep = (step: 1 | 2 | 3) => {
+    setCurrentStep(step);
+    window.scrollTo({ top: 0 });
+  };
 
   const selectedPlatform = useMemo(
     () => platforms.find((platform) => platform.slug === selectedPlatformSlug) ?? null,
@@ -123,7 +134,7 @@ export function useDmcaPage() {
           const profile = profileRes.value;
           if (profile) {
             setProfileExists(true);
-            setProfileForm({
+            const loadedProfile: ProfileFormState = {
               fullName: profile.fullName || "",
               street: profile.street || "",
               aptSuite: profile.aptSuite || "",
@@ -133,7 +144,9 @@ export function useDmcaPage() {
               email: profile.email || "",
               phone: profile.phone || "",
               signature: profile.signature || "",
-            });
+            };
+            setProfileForm(loadedProfile);
+            setSavedProfile(loadedProfile);
           }
         } else {
           toast.error(
@@ -203,8 +216,14 @@ export function useDmcaPage() {
     setProfileForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const saveProfile = async () => {
+  const saveProfileAndContinue = async () => {
     if (!userId) return;
+    const unchanged = (Object.keys(profileForm) as (keyof ProfileFormState)[])
+      .every((key) => profileForm[key] === savedProfile[key]);
+    if (unchanged) {
+      goToStep(2);
+      return;
+    }
     if (profileForm.email.trim() !== "" && !isValidEmail(profileForm.email)) {
       setShowProfileValidation(true);
       toast.error(t("dmca_page.invalid_email"));
@@ -232,7 +251,7 @@ export function useDmcaPage() {
         setProfileExists(true);
       }
 
-      const savedProfile: ProfileFormState = {
+      const nextProfile: ProfileFormState = {
         fullName: payload.fullName,
         street: payload.street,
         aptSuite: payload.aptSuite || "",
@@ -244,8 +263,10 @@ export function useDmcaPage() {
         signature: payload.signature,
       };
 
-      setFormPayload((current) => hydrateProfileInPayload(deepClone(current), savedProfile));
+      setFormPayload((current) => hydrateProfileInPayload(deepClone(current), nextProfile));
+      setSavedProfile(nextProfile);
       toast.success(t("dmca_page.profile_saved"));
+      goToStep(2);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("dmca_page.profile_save_failed"));
     } finally {
@@ -253,7 +274,7 @@ export function useDmcaPage() {
     }
   };
 
-  const handlePrepareNotice = async () => {
+  const prepareNoticeAndContinue = async () => {
     if (!userId || !selectedPlatform) return;
 
     const invalid = Object.keys(findInvalidFields(selectedPlatform.formSchema as DmcaFormItem[], formPayload));
@@ -272,7 +293,10 @@ export function useDmcaPage() {
     setPreparingNotice(true);
 
     try {
-      const currentNotice = noticesByPlatform[selectedPlatform.slug];
+      // The request on screen first: it may be an older draft than the platform's latest.
+      const currentNotice = activeNotice?.dmcaPlatformSlug === selectedPlatform.slug
+        ? activeNotice
+        : noticesByPlatform[selectedPlatform.slug];
       const canUpdateCurrent = currentNotice && currentNotice.status !== "SUBMITTED";
 
       const prepared = canUpdateCurrent
@@ -301,10 +325,29 @@ export function useDmcaPage() {
       });
       setGeneratedContent(null);
       toast.success(t("dmca_page.notice_prepared"));
+      goToStep(3);
+      // Not awaited: step 3 shows its own progress, and a retry button on failure.
+      void generateContent(prepared.id);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("dmca_page.notice_prepare_failed"));
     } finally {
       setPreparingNotice(false);
+    }
+  };
+
+  const generateContent = async (noticeId: string) => {
+    const generation = ++generationRef.current;
+    setGenerating(true);
+    try {
+      const generated = await generateDmcaNotice(noticeId);
+      // The artist may have opened or edited another request in the meantime.
+      if (generationRef.current !== generation || activeNoticeIdRef.current !== noticeId) return;
+      setGeneratedContent(generated);
+    } catch (error) {
+      if (generationRef.current !== generation || activeNoticeIdRef.current !== noticeId) return;
+      toast.error(error instanceof Error ? error.message : t("dmca_page.content_generation_failed"));
+    } finally {
+      if (generationRef.current === generation) setGenerating(false);
     }
   };
 
@@ -313,17 +356,7 @@ export function useDmcaPage() {
       toast.error(t("dmca_page.prepare_notice_first"));
       return;
     }
-
-    setGenerating(true);
-    try {
-      const generated = await generateDmcaNotice(activeNotice.id);
-      setGeneratedContent(generated);
-      toast.success(t("dmca_page.content_generated"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("dmca_page.content_generation_failed"));
-    } finally {
-      setGenerating(false);
-    }
+    await generateContent(activeNotice.id);
   };
 
   const copyToClipboard = async (value: string, kind: "subject" | "body") => {
@@ -409,8 +442,17 @@ export function useDmcaPage() {
     }
   };
 
-  const mailtoHref = generatedContent
-    ? `mailto:${encodeURIComponent(generatedContent.email.to)}?subject=${encodeURIComponent(
+  // "Other" has no address of its own: the artist typed a contact, email or link.
+  // Without either, the server puts a placeholder text in place of the address.
+  const typedContact = findPayloadText((activeNotice?.payload ?? {}) as JsonLike, "dmca_contact") ?? "";
+  const recipientEmail =
+    [generatedContent?.email.to ?? "", typedContact].find((value) => isValidEmail(value)) ?? null;
+  const platformFormUrl =
+    selectedPlatform?.dmcaUrl || (/^https?:\/\//i.test(typedContact) ? typedContact : null);
+  const platformName =
+    findPayloadText((activeNotice?.payload ?? {}) as JsonLike, "platform_name") ?? selectedPlatform?.displayName ?? "";
+  const mailtoHref = generatedContent && recipientEmail
+    ? `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
         generatedContent.email.subject,
       )}&body=${encodeURIComponent(generatedContent.email.body)}`
     : "";
@@ -439,7 +481,7 @@ export function useDmcaPage() {
     generatedContent,
     allNotices,
     currentStep,
-    setCurrentStep,
+    goToStep,
     formPayload,
     loading,
     preparingNotice,
@@ -449,8 +491,8 @@ export function useDmcaPage() {
     selectedPlatform,
     detectedInfringingUrls,
     handleProfileChange,
-    saveProfile,
-    handlePrepareNotice,
+    saveProfileAndContinue,
+    prepareNoticeAndContinue,
     invalidFields,
     profileEmailInvalid,
     handleGenerate,
@@ -461,5 +503,8 @@ export function useDmcaPage() {
     handleMarkSubmitted,
     submittingStatus,
     mailtoHref,
+    recipientEmail,
+    platformFormUrl,
+    platformName,
   };
 }

@@ -292,3 +292,21 @@ export const findInvalidFields = (
       );
     }),
   );
+
+/** First non-empty text stored under `key`, at any depth of a request payload. */
+export const findPayloadText = (source: JsonLike, key: string): string | null => {
+  if (Array.isArray(source)) {
+    for (const entry of source) {
+      const found = findPayloadText(entry, key);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!isObjectRecord(source)) return null;
+  for (const [name, value] of Object.entries(source)) {
+    if (name === key && typeof value === "string" && value.trim()) return value.trim();
+    const found = findPayloadText(value as JsonLike, key);
+    if (found) return found;
+  }
+  return null;
+};

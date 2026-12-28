@@ -35,6 +35,12 @@ export default function DmcaPage() {
 
       <DmcaStepIndicator currentStep={dmca.currentStep} />
 
+      {/* Frozen while a request is in flight: its answer opens the next step, and
+          must not land on another platform or another request. */}
+      <fieldset
+        className="min-w-0 space-y-6"
+        disabled={dmca.savingProfile || dmca.preparingNotice || dmca.submittingStatus}
+      >
       <DmcaNoticesHistorySection notices={dmca.allNotices} t={t} onLoadNotice={dmca.handleLoadNotice} />
 
       {dmca.currentStep === 1 && (
@@ -45,8 +51,8 @@ export default function DmcaPage() {
           savingProfile={dmca.savingProfile}
           t={t}
           onProfileChange={dmca.handleProfileChange}
-          onSaveProfile={dmca.saveProfile}
-          onNext={() => dmca.setCurrentStep(2)}
+          onSaveAndContinue={dmca.saveProfileAndContinue}
+          onSkip={() => dmca.goToStep(2)}
         />
       )}
 
@@ -62,9 +68,8 @@ export default function DmcaPage() {
           selectedPlatform={dmca.selectedPlatform}
           selectedPlatformSlug={dmca.selectedPlatformSlug}
           t={t}
-          onBack={() => dmca.setCurrentStep(1)}
-          onNext={() => dmca.activeNotice && dmca.setCurrentStep(3)}
-          onPrepareNotice={dmca.handlePrepareNotice}
+          onBack={() => dmca.goToStep(1)}
+          onPrepareNotice={dmca.prepareNoticeAndContinue}
           onUpdatePath={dmca.updatePath}
           onSelectedPlatformChange={dmca.setSelectedPlatformSlug}
         />
@@ -77,16 +82,19 @@ export default function DmcaPage() {
           generatedContent={dmca.generatedContent}
           generating={dmca.generating}
           mailtoHref={dmca.mailtoHref}
-          selectedPlatform={dmca.selectedPlatform}
+          recipientEmail={dmca.recipientEmail}
+          platformFormUrl={dmca.platformFormUrl}
+          platformName={dmca.platformName}
           submittingStatus={dmca.submittingStatus}
           t={t}
-          onBack={() => dmca.setCurrentStep(2)}
+          onBack={() => dmca.goToStep(2)}
           onCopyToClipboard={dmca.copyToClipboard}
           onGenerate={dmca.handleGenerate}
           onMarkSubmitted={dmca.handleMarkSubmitted}
           onStartNew={dmca.startNewReport}
         />
       )}
+      </fieldset>
     </div>
   );
 }
