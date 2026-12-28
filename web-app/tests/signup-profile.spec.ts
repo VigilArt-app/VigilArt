@@ -7,7 +7,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 test("signup requires unchecked consent, links policies, and has no name fields", async ({ page }) => {
-  await page.goto("/sign-up");
+  await page.goto("/sign-up", { waitUntil: "networkidle" });
   await expect(page.locator('input[type="text"]')).toHaveCount(0);
   const consent = page.getByRole("checkbox");
   await expect(consent).not.toBeChecked();
@@ -21,6 +21,8 @@ test("signup requires unchecked consent, links policies, and has no name fields"
     requests++;
     await route.fulfill({ status: 201, json: { success: true } });
   });
+  // Signing up also logs the user in; a refused login sends them to the login page.
+  await page.route("**/auth/login", (route) => route.fulfill({ status: 401, json: { message: "Unauthorized" } }));
   await page.getByRole("button", { name: "Sign up", exact: true }).click();
   await expect(consent).toBeFocused();
   expect(requests).toBe(0);
@@ -37,7 +39,7 @@ test("signup requires unchecked consent, links policies, and has no name fields"
 
 test("signup preserves inputs and shows an API failure", async ({ page }) => {
   await page.route("**/auth/signup", (route) => route.fulfill({ status: 409, json: { message: "Email already in use" } }));
-  await page.goto("/sign-up");
+  await page.goto("/sign-up", { waitUntil: "networkidle" });
   await page.getByLabel("Email address").fill("artist@example.com");
   await page.getByLabel("Password", { exact: true }).fill("Secure_P4ssword");
   await page.getByLabel("Confirm password").fill("Secure_P4ssword");
@@ -69,7 +71,7 @@ test("profile displays email instead of existing names and keeps avatar controls
 test("French mobile signup exposes readable consent without horizontal overflow", async ({ context, page }) => {
   await context.addCookies([{ name: "language", value: "fr", url: "http://127.0.0.1:3011" }]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/sign-up");
+  await page.goto("/sign-up", { waitUntil: "networkidle" });
   await expect(page.getByRole("checkbox")).toHaveAccessibleName(/Conditions.*Confidentialité/i);
   await expect(page.getByRole("link", { name: "Conditions d’utilisation", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
