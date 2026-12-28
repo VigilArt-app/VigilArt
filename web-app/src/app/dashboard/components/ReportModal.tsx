@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dialog,
@@ -30,6 +31,10 @@ export function ReportModal({
   progress,
 }: ReportModalProps) {
   const { t, i18n } = useTranslation();
+  const [showResults, setShowResults] = useState(false);
+  const copies = report?.matchingPages?.length ?? 0;
+  // Each scan opens on its count, not on the list left open by the previous one.
+  useEffect(() => setShowResults(false), [open, report?.id]);
   // Any progress object means the job is running; the bar only makes sense
   // once there is at least one artwork to scan (avoids a 0/0 division).
   const scanStarted = !!progress;
@@ -89,12 +94,12 @@ export function ReportModal({
             <div className="flex gap-3 p-4 bg-success-muted rounded-lg border border-success/30">
               <CheckCircle className="text-success flex-shrink-0" />
               <div>
-                <p className="font-semibold">
-                  {t("artworks_report_page.report_created")}
+                <p className="text-2xl font-bold">
+                  {t("artworks_report_page.copies_found", { count: copies })}
                 </p>
                 <p className="text-sm mt-1">
-                  {report.matchingPages?.length || 0}{" "}
-                  {t("artworks_report_page.detections_found")}
+                  {t("artworks_report_page.detection_date")} :{" "}
+                  {new Date(report.detectionDate).toLocaleString(i18n.language)}
                 </p>
                 {/* Kept in the summary box: at the end of the list it sat
                     below the fold and nobody saw it. */}
@@ -105,22 +110,20 @@ export function ReportModal({
               </div>
             </div>
 
-            <div className="bg-muted rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">
-                <strong>{t("artworks_report_page.detection_date")}:</strong>{" "}
-                {new Date(report.detectionDate).toLocaleString(i18n.language)}
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                <strong>{t("artworks_report_page.detections_count")}:</strong>{" "}
-                {report.matchingPages?.length || 0}
-              </p>
-            </div>
+            {copies > 0 && (
+              <Button
+                size="lg"
+                className="w-full text-base"
+                variant={showResults ? "outline" : "default"}
+                aria-expanded={showResults}
+                onClick={() => setShowResults((value) => !value)}
+              >
+                {t(showResults ? "artworks_report_page.hide_results" : "artworks_report_page.view_results")}
+              </Button>
+            )}
 
-            {(report.matchingPages?.length || 0) > 0 && (
+            {showResults && copies > 0 && (
               <div>
-                <h3 className="text-lg font-semibold mb-4">
-                  {t("artworks_report_page.detections")}
-                </h3>
                 <div className="space-y-4 max-h-96 overflow-y-auto">
                   {report.matchingPages.map((page) => (
                     <div

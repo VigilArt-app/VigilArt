@@ -84,7 +84,7 @@ for (const [label, matchingPages] of [["zero", []], ["positive", [match]]]) {
       // A click before hydration or before the user is loaded does nothing.
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: /Lancer un scan/ }).click();
-      const count = page.getByText(`${matchingPages.length} correspondances trouvées`, { exact: true });
+      const count = page.getByText(`${matchingPages.length} copie trouvée`, { exact: true });
       await count.waitFor();
       const notice = page.getByRole("dialog").getByText(note, { exact: true });
       assert.equal(await notice.count(), 1);

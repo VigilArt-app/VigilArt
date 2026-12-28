@@ -218,7 +218,10 @@ for (const surface of ["category", "report", "new-report"]) {
       const open = async () => {
         if (surface === "category") await page.getByRole("button", { name: /Other.*100%/ }).click();
         else if (surface === "report") await page.getByRole("button", { name: /View reposts from/ }).evaluate((node) => node.click());
-        else await page.getByRole("button", { name: "Start a scan", exact: true }).click();
+        else {
+          await page.getByRole("button", { name: "Start a scan", exact: true }).click();
+          await page.getByRole("button", { name: "View results", exact: true }).click();
+        }
         await page.getByRole("dialog").getByText(/Safe source/).first().waitFor();
       };
       await open();

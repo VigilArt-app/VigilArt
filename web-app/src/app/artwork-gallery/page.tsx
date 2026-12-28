@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Search, Upload } from "lucide-react";
 import {
   ArtworkReportInsights,
   ArtworkWithInsights,
@@ -21,6 +21,9 @@ import { EmptyState } from "./components/EmptyState";
 import EditArtworkModal from "./components/EditArtworkModal";
 import { Button } from "@/src/components/ui/button";
 import { UploadModal } from "../dashboard/components/UploadModal";
+import { ReportModal } from "../dashboard/components/ReportModal";
+import { ScanQuotaNote } from "../dashboard/components/ScanQuotaNote";
+import { useScanLauncher } from "@/src/hooks/useScanLauncher";
 import { useAuth } from "@/src/components/contexts/authContext";
 import { FREE_ARTWORK_LIMIT } from "@vigilart/shared/constants";
 import { useTranslation } from "react-i18next";
@@ -52,6 +55,11 @@ export default function ArtworkGalleryPage() {
     useState<ArtworkWithInsights | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const { user, loading } = useAuth();
+  const loadedCount = useRef(0);
+  loadedCount.current = artworks.length;
+  // Lives here, not in the details panel: the panel drops its scan button as
+  // soon as the artwork is scanned, and would take the results dialog with it.
+  const scan = useScanLauncher(() => setRefreshKey((value) => value + 1));
 
   useEffect(() => {
     const loadArtworks = async () => {
@@ -72,7 +80,16 @@ export default function ArtworkGalleryPage() {
           fetchArtworkReportInsights(userId)
         ]);
 
-        const enrichedArtworks: ArtworkWithInsights[] = page.items.map(
+        // A refresh keeps the pages the user had already opened.
+        const items = [...page.items];
+        let cursor = page.nextCursor;
+        while (cursor && items.length < loadedCount.current) {
+          const next = await fetchArtworks(userId, cursor);
+          items.push(...next.items);
+          cursor = next.nextCursor;
+        }
+
+        const enrichedArtworks: ArtworkWithInsights[] = items.map(
           (artwork) => ({
             ...artwork,
             reportInsights: insights.insights[artwork.id],
@@ -84,7 +101,9 @@ export default function ArtworkGalleryPage() {
         setInsightsAvailable(insights.available);
         setArtworks(enrichedArtworks);
         setFilteredArtworks(enrichedArtworks);
-        setNextCursor(page.nextCursor);
+        setSelectedArtwork((current) =>
+          current && (enrichedArtworks.find(({ id }) => id === current.id) ?? current));
+        setNextCursor(cursor);
       } catch {
         // Errors are already surfaced via toast in the fetch helpers.
       } finally {
@@ -278,7 +297,31 @@ export default function ArtworkGalleryPage() {
         )}
       </div>
 
-      {selectedArtwork && <ArtworkDetails artwork={selectedArtwork} onClose={() => setSelectedArtwork(null)} />}
+      {selectedArtwork && (
+        <ArtworkDetails
+          artwork={selectedArtwork}
+          onClose={() => setSelectedArtwork(null)}
+          scanAction={
+            <div className="space-y-2">
+              <Button
+                size="lg"
+                className="w-full text-base"
+                onClick={() => void scan.launch()}
+                disabled={scan.blocked}
+                aria-describedby="scan-covers-all"
+              >
+                <Search className="size-5" />
+                <span>{t(scan.scanning ? "artworks_report_page.view_running_scan" : "artworks_report_page.create_report")}</span>
+              </Button>
+              <p id="scan-covers-all" className="text-sm font-medium">
+                {t("artworks_report_page.scan_covers_all")}
+              </p>
+              <ScanQuotaNote {...scan.quotaNote} />
+            </div>
+          }
+        />
+      )}
+      <ReportModal {...scan.modal} />
 
       <DeleteDialog
         open={deleteDialogOpen}

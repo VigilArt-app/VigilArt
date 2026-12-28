@@ -86,12 +86,13 @@ const renderActions = (state, locale = "en", scanLoading = false, artworks = { c
   return renderToStaticMarkup(React.createElement(Actions));
 };
 
-test("shows server free and paid quotas right under Start a scan", () => {
+test("shows server free and paid quotas next to Start a scan", () => {
   for (const [remaining, limit] of [[2, 3], [7, 10]]) {
     const html = renderActions({ quota: { remaining, limit, nextAvailableAt: null }, loading: false, error: null });
     assert.match(html, new RegExp(`${remaining} scans? left out of ${limit}`));
     assert.match(html, /Each used scan comes back 30 days after it ran/);
-    assert.ok(html.indexOf("Start a scan") < html.indexOf("left out of"));
+    assert.match(html, /Start a scan/);
+    assert.match(html, /The scan will check your 2 artworks/);
     assert.doesNotMatch(html, /disabled=""/);
     assert.doesNotMatch(html, /upgrade|pro plan/i);
   }
@@ -146,27 +147,28 @@ test("a focus refresh keeps an exhausted quota blocking and visible until the se
   loader.cancel();
 });
 
-test("an account without artwork cannot launch a scan and is told why", () => {
+test("an account without artwork is only offered to add one", () => {
   const state = { quota: { remaining: 2, limit: 2, nextAvailableAt: null }, loading: false, error: null };
-  for (const [locale, reason, counter] of [
-    ["en", /Upload an artwork first to start a scan/, /0 artworks out of 3/],
-    ["fr", /Importez d’abord une œuvre pour lancer un scan/, /0 œuvre sur 3/],
+  for (const [locale, add, scan] of [
+    ["en", /Add an artwork/, /Start a scan/],
+    ["fr", /Ajouter une œuvre/, /Lancer un scan/],
   ]) {
     const empty = renderActions(state, locale, false, { count: 0, limit: 3 });
-    assert.match(empty, /disabled=""/);
-    assert.match(empty, reason);
-    assert.match(empty, counter);
+    assert.match(empty, add);
+    assert.equal(empty.match(/<button/g).length, 1);
     // An unreadable list is not an empty one: the server stays the judge.
     const unknown = renderActions(state, locale, false, { count: null, limit: 3 });
+    assert.match(unknown, scan);
     assert.doesNotMatch(unknown, /disabled=""/);
-    assert.doesNotMatch(unknown, reason);
     // Before the first answer, a new account must not be able to start a scan.
     assert.match(renderActions(state, locale, false, { count: null, limit: 3, loading: true }), /disabled=""/);
   }
 });
 
-test("an active scan still disables launch when quota is available", () => {
-  assert.match(renderActions({ quota: { remaining: 2, limit: 3, nextAvailableAt: null }, loading: false, error: null }, "en", true), /disabled=""/);
+test("an active scan can be reopened but not started twice", () => {
+  const html = renderActions({ quota: { remaining: 1, limit: 3, nextAvailableAt: null }, loading: false, error: null }, "en", true);
+  assert.match(html, /View the scan in progress/);
+  assert.doesNotMatch(html, /Start a scan/);
 });
 
 const scanHarness = (fetcher, onScanQuotaChange) => {

@@ -20,9 +20,11 @@ import {
 interface ArtworkDetailsProps {
   artwork: ArtworkWithInsights;
   onClose: () => void;
+  /** Shown while the artwork has never been scanned. */
+  scanAction: ReactNode;
 }
 
-export function ArtworkDetails({ artwork, onClose }: ArtworkDetailsProps) {
+export function ArtworkDetails({ artwork, onClose, scanAction }: ArtworkDetailsProps) {
   const { t, i18n } = useTranslation();
   const status = getArtworkStatus(artwork);
   const resultsState = getArtworkResultsState(artwork);
@@ -79,6 +81,8 @@ export function ArtworkDetails({ artwork, onClose }: ArtworkDetailsProps) {
         </div>
 
         <ArtworkStatusBadge status={status} />
+
+        {resultsState === "not_scanned" && scanAction}
 
         {/* What the artist came for first: how many reposts, and the latest. */}
         <div className="rounded-lg border bg-card p-4 space-y-3">
