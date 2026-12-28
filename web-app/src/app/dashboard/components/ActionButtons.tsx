@@ -6,6 +6,7 @@ import { Upload, Search } from "lucide-react";
 import { UploadModal } from "./UploadModal";
 import { ReportModal } from "./ReportModal";
 import { useCreateReport } from "@/src/hooks/useCreateReport";
+import { useArtworkCount } from "@/src/hooks/useArtworkCount";
 import { useScanQuota } from "@/src/hooks/useScanQuota";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +22,15 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
   const { quota, loading: quotaLoading, error: quotaError, refresh } = useScanQuota();
   const { loading, error, report, progress, handleCreate, resetState } =
     useCreateReport(refresh, onScanComplete);
-  const scanDisabled = loading || quota?.remaining === 0;
+  const [uploads, setUploads] = useState(0);
+  const { count: artworkCount, limit: artworkLimit } = useArtworkCount(uploads);
+  const noArtwork = artworkCount === 0;
+  const scanDisabled = loading || noArtwork || quota?.remaining === 0;
+
+  const handleUploadComplete = () => {
+    setUploads((value) => value + 1);
+    onUploadComplete?.();
+  };
 
   const handleReportButtonClick = async () => {
     if (scanDisabled) return;
@@ -41,24 +50,37 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
   return (
     <>
       <div className="space-y-4 w-full">
-        <Button 
-          variant="outline" 
-          className="w-full h-20 flex items-center justify-between px-6"
-          onClick={() => setUploadModalOpen(true)}
-        >
-          <span className="font-bold text-lg">{t("dashboard_page.upload.upload_artworks")}</span>
-          <Upload className="w-6 h-6" />
-        </Button>
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            className="w-full h-20 flex items-center justify-between px-6"
+            onClick={() => setUploadModalOpen(true)}
+          >
+            <span className="font-bold text-lg">{t("dashboard_page.upload.upload_artworks")}</span>
+            <Upload className="w-6 h-6" />
+          </Button>
+          {artworkCount !== null && artworkLimit !== null && (
+            <p className="text-sm text-muted-foreground">
+              {t("artwork_gallery_page.artworks_count", { count: artworkCount, limit: artworkLimit })}
+            </p>
+          )}
+        </div>
         <div className="space-y-2">
           <Button
             variant="outline"
             className="w-full h-20 flex items-center justify-between px-6"
             onClick={handleReportButtonClick}
             disabled={scanDisabled}
+            aria-describedby={noArtwork ? "scan-needs-artwork" : undefined}
           >
             <span className="font-bold text-lg">{t("artworks_report_page.create_report")}</span>
             <Search className="w-6 h-6" />
           </Button>
+          {noArtwork && (
+            <p id="scan-needs-artwork" className="text-sm font-medium">
+              {t("artworks_report_page.scan_needs_artwork")}
+            </p>
+          )}
           {/* Under the button: it reads as a note on what the button allows. */}
           <div className="text-sm text-muted-foreground" role="status" aria-live="polite">
             {quota ? (
@@ -88,7 +110,7 @@ export default function ActionButtons({ onUploadComplete, onScanComplete }: Acti
       <UploadModal
         open={uploadModalOpen}
         onOpenChange={setUploadModalOpen}
-        onUploadComplete={onUploadComplete}
+        onUploadComplete={handleUploadComplete}
       />
       <ReportModal
         open={reportModalOpen}

@@ -74,10 +74,11 @@ const translations = (locale) => {
   } }) };
 };
 
-const renderActions = (state, locale = "en", scanLoading = false) => {
+const renderActions = (state, locale = "en", scanLoading = false, artworks = { count: 2, limit: 3 }) => {
   const Actions = loadSource(path.join(root, "src/app/dashboard/components/ActionButtons.tsx"), {
     "react-i18next": translations(locale),
     "@/src/hooks/useScanQuota": { useScanQuota: () => ({ ...state, refresh: async () => {} }) },
+    "@/src/hooks/useArtworkCount": { useArtworkCount: () => artworks },
     "@/src/hooks/useCreateReport": { useCreateReport: () => ({ loading: scanLoading, handleCreate: async () => {}, resetState: () => {} }) },
     "./UploadModal": { UploadModal: () => null },
     "./ReportModal": { ReportModal: () => null },
@@ -143,6 +144,23 @@ test("a focus refresh keeps an exhausted quota blocking and visible until the se
   answer(response(exhausted));
   await pending;
   loader.cancel();
+});
+
+test("an account without artwork cannot launch a scan and is told why", () => {
+  const state = { quota: { remaining: 2, limit: 2, nextAvailableAt: null }, loading: false, error: null };
+  for (const [locale, reason, counter] of [
+    ["en", /Upload an artwork first to start a scan/, /0 artworks out of 3/],
+    ["fr", /Importez d’abord une œuvre pour lancer un scan/, /0 œuvre sur 3/],
+  ]) {
+    const empty = renderActions(state, locale, false, { count: 0, limit: 3 });
+    assert.match(empty, /disabled=""/);
+    assert.match(empty, reason);
+    assert.match(empty, counter);
+    // An unreadable list is not an empty one: the server stays the judge.
+    const unknown = renderActions(state, locale, false, { count: null, limit: 3 });
+    assert.doesNotMatch(unknown, /disabled=""/);
+    assert.doesNotMatch(unknown, reason);
+  }
 });
 
 test("an active scan still disables launch when quota is available", () => {

@@ -7,7 +7,12 @@ const profile = {
   createdAt: "2026-09-09T00:00:00.000Z", updatedAt: "2026-09-09T00:00:00.000Z",
 };
 
-const mockDashboard = async (page: Page) => {
+const artwork = {
+  id: "a1000000-0000-4000-8000-000000000001", userId: profile.id, originalFilename: "peach.png",
+  storageKey: null, lastScanAt: null, createdAt: "2026-09-09T00:00:00.000Z",
+};
+
+const mockDashboard = async (page: Page, artworks: object[] = [artwork]) => {
   await page.route("**/api/v1/**", (route) => route.fulfill({ status: 404, json: { message: "Not found" } }));
   await page.route("**/auth/me", (route) => route.fulfill({ json: { success: true, data: profile } }));
   await page.route("**/reports/user/*", (route) => route.fulfill({ json: { success: true, data: [] } }));
@@ -22,7 +27,7 @@ const mockDashboard = async (page: Page) => {
     jobId: "job-1", state: "active", progress: { processed: 1, total: 3 }, reportId: null, error: null,
   } } }));
   await page.route("**/artworks/user/*?*", (route) => route.fulfill({ json: {
-    success: true, data: { items: [], nextCursor: null },
+    success: true, data: { items: artworks, nextCursor: null },
   } }));
 };
 
@@ -30,10 +35,12 @@ const copy = {
   en: {
     upload: "Upload artworks", uploadTitle: "Upload Picture(s)", scan: "Start a scan", reposts: "Detected reposts",
     quota: "Each used scan comes back 30 days after it ran.", progress: "Scanning artwork 1 of 3",
+    closing: /Closing this window does not stop the scan/, needsArtwork: "Upload an artwork first to start a scan.",
   },
   fr: {
     upload: "Importer des œuvres", uploadTitle: "Importer une ou plusieurs image(s)", scan: "Lancer un scan", reposts: "Reposts détectés",
     quota: "Chaque scan utilisé vous est rendu 30 jours après son lancement.", progress: "Analyse de l'artwork 1 sur 3",
+    closing: /Fermer cette fenêtre n’arrête pas le scan/, needsArtwork: "Importez d’abord une œuvre pour lancer un scan.",
   },
 };
 
@@ -63,5 +70,19 @@ for (const language of ["en", "fr"] as const) {
     await page.getByRole("button", { name: text.scan }).click();
     await scanRequest;
     await expect(page.getByRole("dialog").getByText(text.progress)).toBeVisible();
+    await expect(page.getByRole("dialog").getByText(text.closing)).toBeVisible();
+  });
+
+  test(`an account without artwork is told why it cannot scan (${language})`, async ({ context, page, baseURL }) => {
+    const text = copy[language];
+    await context.addCookies([
+      { name: "language", value: language, url: baseURL! },
+      { name: "auth_token", value: "browser-test-only", url: baseURL!, httpOnly: true },
+    ]);
+    await mockDashboard(page, []);
+    await page.goto("/dashboard");
+    const scan = page.getByRole("button", { name: text.scan });
+    await expect(scan).toBeDisabled({ timeout: 20_000 });
+    await expect(scan).toHaveAccessibleDescription(text.needsArtwork);
   });
 }

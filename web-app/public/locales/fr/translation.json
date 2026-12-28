@@ -257,6 +257,8 @@
     "empty_title": "Protégez votre première œuvre",
     "empty_subtitle": "Importez vos créations : VigilArt les recherche sur le web et vous montre où elles sont republiées.",
     "artwork_gallery": "Galerie d'œuvres",
+    "artworks_count_one": "{{count}} œuvre sur {{limit}}",
+    "artworks_count_other": "{{count}} œuvres sur {{limit}}",
     "all": "Tous",
     "not_scanned": "Pas encore scannée",
     "not_scanned_body": "Cette œuvre n’a pas encore été scannée.",
@@ -301,6 +303,8 @@
   "artworks_report_page": {
     "processing": "Traitement...",
     "create_report": "Lancer un scan",
+    "scan_needs_artwork": "Importez d’abord une œuvre pour lancer un scan.",
+    "closing_keeps_scan": "Fermer cette fenêtre n’arrête pas le scan : il continue et reste décompté.",
     "scan_quota_one": "{{count}} scan restant sur {{limit}}",
     "scan_quota_other": "{{count}} scans restants sur {{limit}}",
     "scan_quota_window": "Chaque scan utilisé vous est rendu 30 jours après son lancement.",
@@ -364,6 +368,7 @@
     "prepare_notice_first": "Préparez d'abord une notice.",
     "prepare_notice_to_continue": "Préparez la notice pour continuer.",
     "content_generated": "Contenu généré.",
+    "email_ready": "L’e-mail est prêt. Relisez-le, puis envoyez-le vous-même.",
     "content_generation_failed": "Échec de génération du contenu.",
     "notice_status": "Statut",
     "send_title": "3) Envoi manuel",
@@ -445,7 +450,9 @@
       "headline_line_1": "Découvrez où vos œuvres apparaissent",
       "headline_line_2": "en ligne.",
       "subhead": "Vos abonnés ne devraient pas avoir à vous signaler que votre art a été réutilisé. VigilArt vous aide à trouver où votre travail apparaît en ligne et à préparer des demandes de retrait.",
-      "artwork_use": "VigilArt stocke vos œuvres de manière privée et les utilise uniquement pour trouver leurs republications en ligne. Il ne les publie jamais et ne les utilise pas pour entraîner des modèles d’IA."
+      "artwork_use": "VigilArt stocke vos œuvres de manière privée et les utilise uniquement pour trouver leurs republications en ligne. Il ne les publie jamais et ne les utilise pas pour entraîner des modèles d’IA.",
+      "search_limits": "La recherche s’appuie sur Google Lens : les contenus privés ou non indexés par Google, notamment sur Instagram, peuvent lui échapper.",
+      "search_limits_link": "Limites des scans"
     },
     "upload": {
       "context_social_media": "Réseaux sociaux ?",

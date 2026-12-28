@@ -22,6 +22,7 @@ import EditArtworkModal from "./components/EditArtworkModal";
 import { Button } from "@/src/components/ui/button";
 import { UploadModal } from "../dashboard/components/UploadModal";
 import { useAuth } from "@/src/components/contexts/authContext";
+import { FREE_ARTWORK_LIMIT } from "@vigilart/shared/constants";
 import { useTranslation } from "react-i18next";
 import React from "react";
 
@@ -198,9 +199,20 @@ export default function ArtworkGalleryPage() {
         onClick={() => setSelectedArtwork(null)}
       >
         <div className="bg-card text-card-foreground border shadow-sm rounded-lg p-4 sm:p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold">
-            {t("artwork_gallery_page.artwork_gallery")}
-          </h1>
+          <div>
+            <h1 className="text-3xl font-bold">
+              {t("artwork_gallery_page.artwork_gallery")}
+            </h1>
+            {/* A free account never has a second page, so the loaded list is the total. */}
+            {user?.subscriptionTier === "FREE" && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("artwork_gallery_page.artworks_count", {
+                  count: artworks.length,
+                  limit: FREE_ARTWORK_LIMIT,
+                })}
+              </p>
+            )}
+          </div>
           <Button
             size="lg"
             className="h-12 px-8 text-base gap-2"

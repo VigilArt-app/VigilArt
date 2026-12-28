@@ -72,6 +72,9 @@ export function ReportModal({
                 />
               </div>
             )}
+            <p className="text-center text-sm text-muted-foreground">
+              {t("artworks_report_page.closing_keeps_scan")}
+            </p>
           </div>
         ) : error ? (
           <div className="flex gap-3 p-4 bg-destructive-muted rounded-lg border border-destructive/30">

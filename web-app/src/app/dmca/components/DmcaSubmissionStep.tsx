@@ -74,6 +74,7 @@ export function DmcaSubmissionStep({
 
           {generatedContent ? (
             <div className="space-y-4">
+              <p className="font-medium" role="status">{t("dmca_page.email_ready")}</p>
               <div className="rounded-lg border-2 border-dashed p-4 space-y-3">
                 <div>
                   <p className="font-semibold text-sm text-muted-foreground">{t("dmca_page.email_to")}</p>
