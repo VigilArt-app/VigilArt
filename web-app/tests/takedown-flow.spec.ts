@@ -19,6 +19,14 @@ const notice = {
   id: "n1", userId, dmcaPlatformSlug: "etsy", artworkId: null, status: "DRAFT", payload: {},
   createdAt: "2026-11-12T10:00:00.000Z", updatedAt: "2026-11-12T10:00:00.000Z",
 };
+const other = {
+  slug: "other", displayName: "Other / Custom", domain: "", email: "", dmcaUrl: "",
+  formSchema: [{ kind: "group", key: "platform_information", title: "Platform", items: [
+    { kind: "field", key: "platform_name", type: "text", title: "Platform name", required: true },
+    { kind: "field", key: "dmca_contact", type: "text", title: "DMCA contact", required: true },
+  ] }],
+};
+const draft = (id: string, minutes: number) => ({ ...notice, id, updatedAt: `2026-11-12T10:${minutes}:00.000Z` });
 const body = "To the DMCA agent of Etsy. I am the owner of the original work.";
 
 const copy = {
@@ -26,23 +34,24 @@ const copy = {
     save: "Save and continue", prepare: "Prepare my request and continue", show: "Show my request",
     form: "Open the Etsy form", sent: "Mark as sent", again: "New request",
     order: ["1. Review the request", "2. Send it yourself", "3. Mark as sent"],
-    nothingSent: "VigilArt sends nothing on your behalf.", phone: "+1 (555) 123-4567",
+    attach: /attach the PDF/, nothingSent: "VigilArt sends nothing on your behalf.", phone: "+1 (555) 123-4567",
   },
   fr: {
     save: "Enregistrer et continuer", prepare: "Préparer ma demande et continuer", show: "Afficher ma demande",
     form: "Ouvrir le formulaire de Etsy", sent: "Marquer comme envoyée", again: "Nouvelle demande",
     order: ["1. Relire la demande", "2. L’envoyer vous-même", "3. Marquer comme envoyée"],
-    nothingSent: "VigilArt n’envoie rien à votre place.", phone: "+1 (555) 123-4567",
+    attach: /joignez le PDF/, nothingSent: "VigilArt n’envoie rien à votre place.", phone: "+1 (555) 123-4567",
   },
 } as const;
 
-const open = async (page: Page, language: "en" | "fr", options: { profileStatus?: number; generateFails?: number } = {}) => {
+const open = async (page: Page, language: "en" | "fr", options: { profileStatus?: number; generateFails?: number; notices?: object[]; prepareDelay?: number } = {}) => {
   const url = test.info().project.use.baseURL!;
   await page.context().addCookies([
     { name: "language", value: language, url },
     { name: "auth_token", value: "browser-test-only", url, httpOnly: true },
   ]);
   const writes: string[] = [];
+  let created: typeof notice = notice;
   let failures = options.generateFails ?? 0;
   const ok = (data: unknown) => ({ json: { success: true, data } });
   await page.route("**/api/v1/**", (route) => {
@@ -51,21 +60,26 @@ const open = async (page: Page, language: "en" | "fr", options: { profileStatus?
     const method = request.method();
     if (method !== "GET" && path.startsWith("/dmca")) writes.push(`${method} ${path}`);
     if (path === "/auth/me") return route.fulfill(ok(user));
-    if (path === "/dmca/platform") return route.fulfill(ok([platform]));
+    if (path === "/dmca/platform") return route.fulfill(ok([platform, other]));
     if (path.startsWith("/dmca/profile/")) {
       if (method === "GET" || !options.profileStatus) return route.fulfill(ok(dmcaProfile));
       return route.fulfill({ status: options.profileStatus, json: { message: "Profile refused" } });
     }
-    if (path.startsWith("/dmca/notice/user/")) return route.fulfill(ok([]));
-    if (path === "/dmca/notice/n1/generate") {
+    if (path.startsWith("/dmca/notice/user/")) return route.fulfill(ok(options.notices ?? []));
+    if (path.endsWith("/generate")) {
       if (failures-- > 0) return route.fulfill({ status: 503, json: { message: "Generation unavailable" } });
       return route.fulfill(ok({
-        email: { to: "legal@etsy.com", subject: "DMCA Takedown Notice", body },
+        email: { to: created.dmcaPlatformSlug === "other" ? "[insert company DMCA email]" : "legal@etsy.com", subject: "DMCA Takedown Notice", body },
         pdf: { url: "https://example.com/notice-1.pdf" },
       }));
     }
     if (path === "/dmca/notice/n1/status/SUBMITTED") return route.fulfill(ok({ ...notice, status: "SUBMITTED" }));
-    if (path === "/dmca/notice" && method === "POST") return route.fulfill(ok(notice));
+    if (path === "/dmca/notice" && method === "POST") {
+      const { dmcaPlatformSlug, payload } = request.postDataJSON();
+      created = { ...notice, dmcaPlatformSlug, payload };
+      return new Promise((resolve) => setTimeout(resolve, options.prepareDelay ?? 0)).then(() => route.fulfill(ok(created)));
+    }
+    if (/^\/dmca\/notice\/[^/]+$/.test(path)) return route.fulfill(ok(draft(path.split("/").pop()!, 30)));
     return route.fulfill({ status: 404, json: { message: "Not found" } });
   });
   await page.goto("/dmca");
@@ -94,6 +108,7 @@ for (const language of ["en", "fr"] as const) {
     await expect(page.getByText(body)).toBeVisible();
     await expect(page.locator("ol h3")).toHaveText([...text.order]);
     await expect(page.getByText(text.nothingSent)).toBeVisible();
+    await expect(page.getByText(text.attach)).toBeVisible();
     await expect(mainActions(page)).toHaveText([text.form]);
     expect(writes).toEqual(["POST /dmca/notice", "POST /dmca/notice/n1/generate"]);
 
@@ -124,4 +139,40 @@ test("a profile that cannot be saved keeps the artist on step 1, with a way forw
   await expect(page.getByRole("button", { name: copy.en.save })).toBeVisible();
   await page.getByRole("button", { name: "Continue without saving" }).click();
   await expect(page.getByRole("button", { name: copy.en.prepare })).toBeVisible();
+});
+
+for (const [contact, action, href] of [
+  ["copyright@superart.example", "Open my email app", /^mailto:copyright%40superart\.example\?/],
+  ["https://superart.example/dmca", "Open the SuperArt form", /^https:\/\/superart\.example\/dmca$/],
+] as const) {
+  test(`a site outside the list is reached through the contact typed: ${contact}`, async ({ page }) => {
+    await open(page, "en");
+    await page.getByRole("button", { name: copy.en.save }).click();
+    await page.locator("select").first().selectOption("other");
+    await page.locator("#dmca-platform_information-platform_name").fill("SuperArt");
+    await page.locator("#dmca-platform_information-dmca_contact").fill(contact);
+    await page.getByRole("button", { name: copy.en.prepare }).click();
+    await expect(page.getByText(body)).toBeVisible();
+    await expect(mainActions(page)).toHaveText([action]);
+    await expect(page.getByRole("link", { name: action })).toHaveAttribute("href", href);
+    await expect(page.getByText("[insert company DMCA email]")).toHaveCount(0);
+  });
+}
+
+test("the platform cannot change while its request is being prepared", async ({ page }) => {
+  await open(page, "en", { prepareDelay: 1_500 });
+  await page.getByRole("button", { name: copy.en.save }).click();
+  await page.getByRole("button", { name: copy.en.prepare }).click();
+  await expect(page.locator("select").first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Back/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: copy.en.form })).toBeVisible();
+});
+
+test("going back on an older draft updates that draft, not the latest one", async ({ page }) => {
+  const writes = await open(page, "en", { notices: [draft("older", 10), draft("latest", 20)] });
+  await page.getByRole("button", { name: "Load", exact: true }).last().click();
+  await page.getByRole("button", { name: /Back/ }).click();
+  await page.getByRole("button", { name: copy.en.prepare }).click();
+  await expect(page.getByText(body)).toBeVisible();
+  expect(writes.filter((write) => !write.endsWith("/generate"))).toEqual([expect.stringMatching(/\/dmca\/notice\/older$/)]);
 });

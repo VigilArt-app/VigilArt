@@ -35,6 +35,7 @@ import {
   type PathPart,
   type ProfileFormState,
   findInvalidFields,
+  findPayloadText,
   isValidEmail,
 } from "./dmca-form-utils";
 
@@ -292,7 +293,10 @@ export function useDmcaPage() {
     setPreparingNotice(true);
 
     try {
-      const currentNotice = noticesByPlatform[selectedPlatform.slug];
+      // The request on screen first: it may be an older draft than the platform's latest.
+      const currentNotice = activeNotice?.dmcaPlatformSlug === selectedPlatform.slug
+        ? activeNotice
+        : noticesByPlatform[selectedPlatform.slug];
       const canUpdateCurrent = currentNotice && currentNotice.status !== "SUBMITTED";
 
       const prepared = canUpdateCurrent
@@ -438,8 +442,17 @@ export function useDmcaPage() {
     }
   };
 
-  const mailtoHref = generatedContent
-    ? `mailto:${encodeURIComponent(generatedContent.email.to)}?subject=${encodeURIComponent(
+  // "Other" has no address of its own: the artist typed a contact, email or link.
+  // Without either, the server puts a placeholder text in place of the address.
+  const typedContact = findPayloadText((activeNotice?.payload ?? {}) as JsonLike, "dmca_contact") ?? "";
+  const recipientEmail =
+    [generatedContent?.email.to ?? "", typedContact].find((value) => isValidEmail(value)) ?? null;
+  const platformFormUrl =
+    selectedPlatform?.dmcaUrl || (/^https?:\/\//i.test(typedContact) ? typedContact : null);
+  const platformName =
+    findPayloadText((activeNotice?.payload ?? {}) as JsonLike, "platform_name") ?? selectedPlatform?.displayName ?? "";
+  const mailtoHref = generatedContent && recipientEmail
+    ? `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
         generatedContent.email.subject,
       )}&body=${encodeURIComponent(generatedContent.email.body)}`
     : "";
@@ -490,5 +503,8 @@ export function useDmcaPage() {
     handleMarkSubmitted,
     submittingStatus,
     mailtoHref,
+    recipientEmail,
+    platformFormUrl,
+    platformName,
   };
 }

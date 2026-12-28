@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, Copy, ExternalLink, FileText, Loader2, Mail } from "lucide-react";
 import type { TFunction } from "i18next";
-import type { DmcaNoticeGeneratedContent, DmcaNoticeGet, DmcaPlatformGet } from "@vigilart/shared/types";
+import type { DmcaNoticeGeneratedContent, DmcaNoticeGet } from "@vigilart/shared/types";
 import { Button } from "@/src/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,9 @@ type DmcaSubmissionStepProps = {
   generatedContent: DmcaNoticeGeneratedContent | null;
   generating: boolean;
   mailtoHref: string;
-  selectedPlatform: DmcaPlatformGet | null;
+  recipientEmail: string | null;
+  platformFormUrl: string | null;
+  platformName: string;
   submittingStatus: boolean;
   t: TFunction;
   onBack: () => void;
@@ -46,7 +48,9 @@ export function DmcaSubmissionStep({
   generatedContent,
   generating,
   mailtoHref,
-  selectedPlatform,
+  recipientEmail,
+  platformFormUrl,
+  platformName,
   submittingStatus,
   t,
   onBack,
@@ -73,10 +77,12 @@ export function DmcaSubmissionStep({
             <>
               <p role="status">{t("dmca_page.email_ready")}</p>
               <div className="rounded-lg border-2 border-dashed p-4 space-y-3">
-                <div>
-                  <p className="font-semibold text-sm text-muted-foreground">{t("dmca_page.email_to")}</p>
-                  <p className="text-foreground font-mono text-sm break-all">{generatedContent.email.to}</p>
-                </div>
+                {recipientEmail && (
+                  <div>
+                    <p className="font-semibold text-sm text-muted-foreground">{t("dmca_page.email_to")}</p>
+                    <p className="text-foreground font-mono text-sm break-all">{recipientEmail}</p>
+                  </div>
+                )}
                 <div>
                   <p className="font-semibold text-sm text-muted-foreground">{t("dmca_page.email_subject")}</p>
                   <p className="text-foreground text-sm break-words">{generatedContent.email.subject}</p>
@@ -113,24 +119,30 @@ export function DmcaSubmissionStep({
 
         <SubmissionTask number={2} title={t("dmca_page.send_yourself_title")}>
           <p>{t("dmca_page.send_yourself_body")}</p>
-          {selectedPlatform?.dmcaUrl ? (
+          {platformFormUrl ? (
             <Button size="lg" asChild variant={sendVariant} className={WRAPPING_BUTTON_CLASS}>
-              <a href={selectedPlatform.dmcaUrl} target="_blank" rel="noopener noreferrer">
+              <a href={platformFormUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="size-5" />
-                {t("dmca_page.open_platform_form", { platform: selectedPlatform.displayName })}
+                {t("dmca_page.open_platform_form", { platform: platformName })}
               </a>
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">{t("dmca_page.platform_form_url_unavailable")}</p>
+            <p className="text-sm text-muted-foreground">{t(recipientEmail || !generatedContent
+                ? "dmca_page.platform_form_url_unavailable"
+                : "dmca_page.no_contact")}</p>
           )}
+          {/* The message refers to the PDF, and a mailto link cannot attach it. */}
+          {recipientEmail && <p className="font-medium">{t("dmca_page.attach_pdf")}</p>}
           {generatedContent && (
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" asChild variant={selectedPlatform?.dmcaUrl ? "outline" : sendVariant} className={WRAPPING_BUTTON_CLASS}>
-                <a href={mailtoHref}>
-                  <Mail className="size-5" />
-                  {t("dmca_page.open_mail_app")}
-                </a>
-              </Button>
+              {recipientEmail && (
+                <Button size="lg" asChild variant={platformFormUrl ? "outline" : sendVariant} className={WRAPPING_BUTTON_CLASS}>
+                  <a href={mailtoHref}>
+                    <Mail className="size-5" />
+                    {t("dmca_page.open_mail_app")}
+                  </a>
+                </Button>
+              )}
               <Button
                 size="lg"
                 variant="outline"

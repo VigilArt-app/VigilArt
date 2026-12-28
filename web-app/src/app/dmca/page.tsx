@@ -35,6 +35,12 @@ export default function DmcaPage() {
 
       <DmcaStepIndicator currentStep={dmca.currentStep} />
 
+      {/* Frozen while a request is in flight: its answer opens the next step, and
+          must not land on another platform or another request. */}
+      <fieldset
+        className="min-w-0 space-y-6"
+        disabled={dmca.savingProfile || dmca.preparingNotice || dmca.submittingStatus}
+      >
       <DmcaNoticesHistorySection notices={dmca.allNotices} t={t} onLoadNotice={dmca.handleLoadNotice} />
 
       {dmca.currentStep === 1 && (
@@ -76,7 +82,9 @@ export default function DmcaPage() {
           generatedContent={dmca.generatedContent}
           generating={dmca.generating}
           mailtoHref={dmca.mailtoHref}
-          selectedPlatform={dmca.selectedPlatform}
+          recipientEmail={dmca.recipientEmail}
+          platformFormUrl={dmca.platformFormUrl}
+          platformName={dmca.platformName}
           submittingStatus={dmca.submittingStatus}
           t={t}
           onBack={() => dmca.goToStep(2)}
@@ -86,6 +94,7 @@ export default function DmcaPage() {
           onStartNew={dmca.startNewReport}
         />
       )}
+      </fieldset>
     </div>
   );
 }
